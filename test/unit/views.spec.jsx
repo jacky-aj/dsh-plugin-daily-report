@@ -72,6 +72,27 @@ describe("ESM views and components", () => {
     expect(screen.getByText("AI 分析")).toBeTruthy();
     expect(screen.getByRole("switch")).toBeTruthy();
     expect(screen.getByDisplayValue("简洁")).toBeTruthy();
+    // The model/cost line under the title was redundant: the model is already
+    // shown in its own select, so no summary text is rendered above it.
+    expect(screen.queryByText(/当前模型/)).toBeNull();
+    expect(screen.queryByText(/token/)).toBeNull();
+  });
+
+  it("explains why AI is unavailable", () => {
+    render(
+      withApp(
+        {
+          settings: { aiTemplate: "concise", aiProvider: "", aiModel: "" },
+          setSettings: vi.fn(),
+          useAi: false,
+          setUseAi: vi.fn(),
+          aiInfo: { available: false, provider: "", model: "", models: [] },
+          t,
+        },
+        <AiCard />,
+      ),
+    );
+    expect(screen.getByText(/没有可用的默认模型/)).toBeTruthy();
   });
 
   it("folds the schedule details while disabled", () => {

@@ -104,8 +104,8 @@ describe("group contents survive switching and reloading", () => {
     await waitFor(() => expect(groupSelect().value).not.toBe("default"));
     expect(gitCount()).toBe("0");
 
-    // Add a repository to the new group.
-    fireEvent.click(screen.getByRole("button", { name: "+ 添加仓库" }));
+    // Add a repository to the new group through the dashed row at the bottom.
+    fireEvent.click(screen.getByRole("button", { name: /添加仓库/ }));
     const inputs = screen.getAllByPlaceholderText(/repo\.git/);
     fireEvent.change(inputs[inputs.length - 1], { target: { value: "D:/repo-c" } });
     expect(gitCount()).toBe("1");
@@ -119,7 +119,8 @@ describe("group contents survive switching and reloading", () => {
 
     // Repositories added through directory scanning must land in the active
     // group too — this is what used to disappear on the next switch.
-    fireEvent.click(screen.getByRole("button", { name: /扫描目录/ }));
+    fireEvent.click(screen.getByRole("button", { name: /批量添加/ }));
+    // Scanning is the primary path inside the panel, so it is already open.
     fireEvent.change(screen.getByPlaceholderText(/要扫描的目录/), { target: { value: "D:/repos" } });
     fireEvent.click(screen.getByRole("button", { name: /扫描并添加/ }));
     await waitFor(() => expect(gitCount()).toBe("2"));
@@ -162,5 +163,8 @@ describe("group contents survive switching and reloading", () => {
     await waitFor(() => expect(gitCount()).toBe("2"));
   });
 });
+
+
+
 
 

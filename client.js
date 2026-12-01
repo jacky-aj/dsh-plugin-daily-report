@@ -121,6 +121,20 @@ var __DSH_DAILY_REPORT__ = (() => {
       end: formatDate(now)
     };
   }
+  function scanDirProblem(value) {
+    const raw = String(value || "").trim();
+    if (raw.length === 0) return "empty";
+    if (/[\u0000-\u001f]/.test(raw)) return "chars";
+    if (/[<>"|?*]/.test(raw)) return "chars";
+    for (let index = 0; index < raw.length; index += 1) {
+      if (raw[index] !== ":") continue;
+      if (index !== 1 || !/[A-Za-z]/.test(raw[0])) return "chars";
+    }
+    if (/^[A-Za-z]:[\\/]/.test(raw)) return "";
+    if (/^\\\\[^\\/]+[\\/]/.test(raw)) return "";
+    if (raw.startsWith("/")) return "";
+    return "relative";
+  }
   function daysBetween(start, end) {
     if (!start || !end) return 0;
     const first = /* @__PURE__ */ new Date(start + "T00:00:00");
@@ -201,6 +215,28 @@ var __DSH_DAILY_REPORT__ = (() => {
     for (let i = 0; i < binary.length; i += 1)
       bytes[i] = binary.charCodeAt(i);
     return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  async function saveReportFile(url, filename) {
+    const picker = typeof window !== "undefined" && typeof window.showSaveFilePicker === "function" ? window.showSaveFilePicker : null;
+    if (picker) {
+      let handle = null;
+      try {
+        handle = await picker.call(window, { suggestedName: filename });
+      } catch (error) {
+        if (error && error.name === "AbortError") return "cancelled";
+        handle = null;
+      }
+      if (handle) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("download-failed");
+        const writable = await handle.createWritable();
+        await writable.write(await response.blob());
+        await writable.close();
+        return "saved";
+      }
+    }
+    triggerDownload(url, filename);
+    return "started";
   }
   function triggerDownload(url, filename) {
     const link = document.createElement("a");
@@ -311,7 +347,7 @@ var __DSH_DAILY_REPORT__ = (() => {
   }
 
   // raw:E:\myproject\dsh-plugin-daily-report\src\client\styles.css
-  var styles_default = ".dsdr-root { height: 100%; overflow: auto; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); }\n.dsdr-page { box-sizing: border-box; max-width: 1080px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 16px; }\n.dsdr-hero { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 14px; }\n.dsdr-hero-copy { flex: 1; min-width: 0; }\n.dsdr-hero-action { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 5px; margin-left: auto; }\n.dsdr-hero-buttons { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\n.dsdr-save-btn { min-height: 38px; background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dsdr-save-btn:hover { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-brand-primary); }\n.dsdr-save-btn:disabled { opacity: .7; }\n.dsdr-generate { min-height: 38px; padding: 9px 16px; font-size: 13px; white-space: nowrap; }\n.dsdr-btn-with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }\n.dsdr-split { position: relative; display: inline-flex; align-items: stretch; }\n.dsdr-split .dsdr-generate { border-radius: 8px 0 0 8px; }\n.dsdr-save-split .dsdr-save-btn:first-child { border-radius: 8px 0 0 8px; }\n.dsdr-save-split .dsdr-split-toggle { border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); }\n.dsdr-save-split .dsdr-split-toggle:hover { background: var(--dsw-alias-bg-layer-1); }\n.dsdr-split > .dsdr-split-toggle { min-height: 38px; padding: 0 9px; border-radius: 0 8px 8px 0; border-left: 1px solid rgba(255, 255, 255, .32); }\n.dsdr-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 190px; padding: 5px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 10px 28px rgba(0, 0, 0, .2); }\n.dsdr-menu-title { padding: 5px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.dsdr-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; text-align: left; cursor: pointer; }\n.dsdr-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }\n.dsdr-menu-item.is-active { background: var(--dsw-alias-bg-layer-2); font-weight: 600; }\n.dsdr-menu-item-start { justify-content: flex-start; gap: 9px; }\n.dsdr-menu-check { width: 14px; color: #146b5a; text-align: center; }\n.dsdr-save { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.dsdr-mark { flex: none; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }\n.dsdr-title { margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; }\n.dsdr-sub { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }\n.dsdr-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); padding: 16px 18px; }\n.dsdr-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }\n.dsdr-card-title { font-size: 14px; line-height: 22px; font-weight: 600; }\n.dsdr-ai-title { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .03em; background: linear-gradient(100deg, #0f766e 0%, #06b6d4 22%, #3b82f6 46%, #8b5cf6 70%, #0f766e 100%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 7px rgba(20, 184, 166, .22)); animation: dsdr-ai-gradient 5s ease-in-out infinite; }\n@keyframes dsdr-ai-gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }\n@media (prefers-reduced-motion: reduce) { .dsdr-ai-title { animation: none; } }\n.dsdr-card-desc { margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-title-with-info { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.dsdr-info { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 50%; color: var(--dsw-alias-label-secondary); font-family: Georgia, serif; font-size: 10px; font-style: italic; font-weight: 700; line-height: 1; cursor: help; }\n.dsdr-info:hover, .dsdr-info:focus-visible { border-color: #146b5a; color: #146b5a; outline: none; }\n.dsdr-info::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; z-index: 80; width: max-content; max-width: 280px; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); box-shadow: 0 7px 20px rgba(0, 0, 0, .2); font-family: inherit; font-size: 11px; font-style: normal; font-weight: 400; line-height: 17px; text-align: left; white-space: normal; opacity: 0; visibility: hidden; transform: translate(-50%, -3px); transition: opacity .15s ease, transform .15s ease, visibility .15s ease; pointer-events: none; }\n.dsdr-info:hover::after, .dsdr-info:focus-visible::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }\n.dsdr-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }\n.dsdr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dsdr-label { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-input { box-sizing: border-box; width: 100%; height: 32px; padding: 4px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }\n.dsdr-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-input::placeholder { color: var(--dsw-alias-label-secondary); opacity: .75; }\n.dsdr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.dsdr-btn { box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; padding: 5px 11px; cursor: pointer; }\n.dsdr-btn:hover { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-brand-primary); }\n.dsdr-btn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-btn:disabled { opacity: .7; cursor: not-allowed; }\n.dsdr-btn-primary { background: #146b5a; border-color: #146b5a; color: #ffffff; font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }\n.dsdr-btn-primary:hover { background: #0f5547; border-color: #0f5547; opacity: 1; }\n.dsdr-btn-primary:disabled { background: #6b8a82; border-color: #6b8a82; color: #ffffff; opacity: .8; }\n.dsdr-btn-danger { border-color: transparent; background: transparent; color: var(--dsw-alias-state-error-primary); font-weight: 600; }\n.dsdr-btn-danger:hover { background: var(--dsw-alias-bg-layer-2); border-color: transparent; }\n.dsdr-check { display: inline-flex; align-items: center; gap: 7px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; cursor: pointer; white-space: nowrap; }\n.dsdr-check input { width: 15px; height: 15px; margin: 0; accent-color: #15557f; cursor: pointer; }\n.dsdr-check.is-disabled { color: var(--dsw-alias-label-secondary); cursor: not-allowed; opacity: .7; }\n.dsdr-check.is-disabled input { cursor: not-allowed; }\n.dsdr-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }\n.dsdr-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }\n.dsdr-switch-track { position: relative; width: 44px; height: 24px; border: 0; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2); transition: background .18s ease, box-shadow .18s ease; }\n.dsdr-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28); transition: transform .18s ease, background .18s ease; }\n.dsdr-switch input:checked + .dsdr-switch-track { background: #146b5a; box-shadow: inset 0 0 0 1px #146b5a; }\n.dsdr-switch input:checked + .dsdr-switch-track .dsdr-switch-thumb { transform: translateX(20px); background: #ffffff; }\n.dsdr-switch input:focus-visible + .dsdr-switch-track { outline: 2px solid #146b5a; outline-offset: 2px; }\n.dsdr-switch.is-disabled { opacity: .55; cursor: not-allowed; }\n.dsdr-switch.is-disabled input { cursor: not-allowed; }\n.dsdr-progress-card { display: flex; flex-direction: column; gap: 7px; }\n.dsdr-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-primary); }\n.dsdr-progress-value { flex: none; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }\n.dsdr-progress-track { height: 6px; overflow: hidden; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-progress-fill { height: 100%; border-radius: 999px; background: #15557f; transition: width .3s ease; }\n.dsdr-progress-track.is-indeterminate .dsdr-progress-fill { width: 35% !important; animation: dsdr-progress 1.2s ease-in-out infinite; }\n@keyframes dsdr-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }\n.dsdr-ai-result { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-preview-overall { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }\n.dsdr-textarea { box-sizing: border-box; width: 100%; min-height: 64px; resize: vertical; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 19px; }\n.dsdr-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-manual-add { display: grid; grid-template-columns: 145px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 10px 0 14px; }\n.dsdr-preview-list { display: flex; flex-direction: column; gap: 10px; }\n.dsdr-preview-day { display: flex; flex-direction: column; gap: 7px; padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-preview-day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n.dsdr-preview-toggle { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }\n.dsdr-preview-toggle:hover .dsdr-preview-date { color: var(--dsw-alias-brand-primary); }\n.dsdr-preview-chevron { flex: none; width: 13px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; }\n.dsdr-preview-badge { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 16px; }\n.dsdr-preview-body { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--dsw-alias-border-l1); }\n.dsdr-preview-date { font-size: 13px; line-height: 20px; font-weight: 600; }\n.dsdr-preview-raw { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 19px; }\n.dsdr-manual-list { display: flex; flex-wrap: wrap; gap: 6px; }\n.dsdr-manual-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 6px 2px 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-size: 11px; line-height: 18px; overflow-wrap: anywhere; }\n.dsdr-manual-remove { border: 0; background: transparent; color: var(--dsw-alias-state-error-primary); font: inherit; font-size: 14px; line-height: 16px; padding: 0 1px; cursor: pointer; }\n.dsdr-ai-text { margin-top: 5px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; white-space: pre-wrap; }\n.dsdr-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 10px; }\n.dsdr-datasource-tabs { margin-bottom: -16px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }\n.dsdr-datasource-panel { border-top-left-radius: 0; border-top-right-radius: 0; }\n.dsdr-tabs { display: flex; align-items: center; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsdr-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }\n.dsdr-tab:hover { color: var(--dsw-alias-label-primary); }\n.dsdr-tab.is-active { color: var(--dsw-alias-label-primary); border-bottom-color: #146b5a; font-weight: 600; }\n.dsdr-tab-count { display: inline-flex; min-width: 17px; height: 17px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 17px; }\n.dsdr-filter-author { flex: 1 1 280px; min-width: 220px; }\n.dsdr-ai-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }\n.dsdr-schedule-status { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--dsw-alias-border-l1); }\n.dsdr-schedule-status-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; }\n.dsdr-history-list { display: flex; flex-wrap: wrap; gap: 4px 12px; }\n.dsdr-history-link { color: #146b5a; font-size: 12px; line-height: 18px; text-decoration: none; }\n.dsdr-history-link:hover { text-decoration: underline; }\n.dsdr-test-results { display: flex; flex-direction: column; gap: 5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-scan { display: flex; flex-direction: column; gap: 7px; margin: 0 0 12px; padding: 12px; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-scan-title { font-size: 13px; line-height: 20px; font-weight: 600; }\n.dsdr-scan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }\n.dsdr-source { display: grid; grid-template-columns: minmax(0, 1.5fr) 150px 34px; gap: 8px; align-items: end; margin-top: 8px; }\n.dsdr-source-docs { grid-template-columns: minmax(0, 1fr) minmax(120px, .35fr) 34px; }\n.dsdr-icon-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; line-height: 1; font-size: 18px; }\n.dsdr-hint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-error { border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 9px; color: var(--dsw-alias-state-error-primary); background: transparent; padding: 9px 12px; font-size: 12px; line-height: 18px; white-space: pre-wrap; }\n.dsdr-error-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.dsdr-notice { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-ok { color: var(--dsw-alias-state-success-primary); }\n.dsdr-warn { color: var(--dsw-alias-state-warn-primary); }\n.dsdr-bad { color: var(--dsw-alias-state-error-primary); }\n.dsdr-empty { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 10px 0 2px; }\n.dsdr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }\n.dsdr-stat { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 10px 12px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-stat-value { font-size: 20px; line-height: 26px; font-weight: 600; }\n.dsdr-stat-label { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }\n.dsdr-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 18px; }\n.dsdr-dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }\n.dsdr-dot.ok { background: var(--dsw-alias-state-success-primary); }\n.dsdr-dot.warn { background: var(--dsw-alias-state-warn-primary); }\n.dsdr-dot.error { background: var(--dsw-alias-state-error-primary); }\n.dsdr-source-name { font-weight: 500; }\n.dsdr-source-meta { color: var(--dsw-alias-label-secondary); }\n.dsdr-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }\n.dsdr-footer { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 17px; }\n.dsdr-spacer { flex: 1; }\n@media (max-width: 780px) { .dsdr-page { padding: 20px 16px 40px; } .dsdr-hero-action { flex: 1 0 100%; width: 100%; align-items: stretch; margin-left: 0; } .dsdr-hero-buttons { width: 100%; } .dsdr-hero-buttons .dsdr-btn { flex: 1; } .dsdr-split { flex: 1; } .dsdr-split .dsdr-generate { flex: 1; } .dsdr-generate { width: 100%; } .dsdr-ai-options { grid-template-columns: 1fr; } .dsdr-range { grid-template-columns: 1fr 1fr; } .dsdr-range .dsdr-actions { grid-column: 1 / -1; } .dsdr-stats { grid-template-columns: 1fr 1fr; } .dsdr-scan-row { grid-template-columns: 1fr; } .dsdr-manual-add { grid-template-columns: 1fr; } .dsdr-source, .dsdr-source-docs { grid-template-columns: 1fr; } .dsdr-source .dsdr-icon-btn { justify-self: end; } }\n\n.dsdr-confirm-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .38); }\n.dsdr-confirm { width: min(400px, 100%); box-sizing: border-box; padding: 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 18px 48px rgba(0, 0, 0, .28); }\n.dsdr-confirm-title { margin: 0 0 8px; font-size: 15px; line-height: 22px; }\n.dsdr-confirm-message { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 19px; white-space: pre-wrap; }\n.dsdr-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }\n\n\n.dsdr-confirm .dsdr-btn-danger { background: #b42318; border-color: #b42318; color: #ffffff; }\n.dsdr-confirm .dsdr-btn-danger:hover { background: #912018; border-color: #912018; }\n\n\n.dsdr-confirm-backdrop { pointer-events: auto; background: rgba(0, 0, 0, .5); }\n.dsdr-confirm { pointer-events: auto; background: var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-base, #ffffff)); color: var(--dsw-alias-label-primary, #1f2328); }\n.dsdr-confirm .dsdr-btn { pointer-events: auto; }\n\n\n\n.dsdr-confirm { background: #1f2328; color: #f5f7fa; border-color: rgba(255, 255, 255, .16); }\n.dsdr-confirm-title { color: #f5f7fa; }\n.dsdr-confirm-message { color: #c9d1d9; }\n\n\n.dsdr-confirm { background: transparent !important; border: 0 !important; box-shadow: none !important; }\n.dsdr-confirm-panel { width: 100%; background: #1f2328 !important; color: #f5f7fa; }\n\n\n.dsdr-toast-wrap { position: fixed; left: 50%; bottom: 28px; z-index: 1200; transform: translateX(-50%); pointer-events: none; }\n.dsdr-toast { display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 48px)); padding: 9px 12px 9px 10px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: #1f2328; color: #f5f7fa; font-size: 12px; line-height: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, .36); pointer-events: auto; animation: dsdr-toast-in .18s ease-out; }\n.dsdr-toast-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: none; border-radius: 50%; background: #146b5a; color: #ffffff; }\n.dsdr-toast-icon.is-error { background: #b42318; }\n.dsdr-toast-text { min-width: 0; overflow-wrap: anywhere; }\n.dsdr-toast-close { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #9aa4ad; font-size: 14px; line-height: 16px; cursor: pointer; }\n.dsdr-toast-close:hover { background: rgba(255, 255, 255, .1); color: #ffffff; }\n@keyframes dsdr-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }\n\n\n.dsdr-menu-sep { height: 1px; margin: 4px 6px; background: var(--dsw-alias-border-l2); }\n.dsdr-menu-item-danger { color: #e5534b; }\n.dsdr-menu-item-danger:hover { background: rgba(229, 83, 75, .12); }\n\n\n.dsdr-group-select { min-width: 240px; }\n.dsdr-group-name { min-width: 160px; }\n\n.dsdr-group-select { width: auto; min-width: 150px; max-width: 260px; }\n.dsdr-group-edit { display: flex; align-items: center; gap: 8px; }\n.dsdr-group-name { width: 150px; }\n.dsdr-schedule-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dsdr-link-btn { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; text-decoration: none; }\n.dsdr-link-btn:hover { color: var(--dsw-alias-label-primary); text-decoration: underline; }\n\n.dsdr-datasource-actions { flex: none; margin-left: auto; }";
+  var styles_default = ".dsdr-root { height: 100%; overflow: auto; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); }\n.dsdr-page { box-sizing: border-box; max-width: 1080px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 16px; }\n.dsdr-hero { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 14px; }\n.dsdr-hero-copy { flex: 1; min-width: 0; }\n.dsdr-hero-action { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 5px; margin-left: auto; }\n.dsdr-hero-buttons { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\n.dsdr-save-btn { min-height: 38px; background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dsdr-save-btn:hover { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-brand-primary); }\n.dsdr-save-btn:disabled { opacity: .7; }\n.dsdr-generate { min-height: 38px; padding: 9px 16px; font-size: 13px; white-space: nowrap; }\n.dsdr-btn-with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }\n.dsdr-split { position: relative; display: inline-flex; align-items: stretch; }\n/* A split button reads as ONE pill: only the outer corners are rounded and the\n   shared edge is collapsed, so the two halves never show a seam gap. */\n.dsdr-split > .dsdr-btn { border-radius: 0; }\n.dsdr-split > .dsdr-btn:first-child { border-radius: 8px 0 0 8px; }\n.dsdr-split > .dsdr-split-toggle { margin-left: -1px; padding: 0 9px; border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); }\n/* The primary (green) split needs a light seam instead of the neutral one. */\n.dsdr-split > .dsdr-generate + .dsdr-split-toggle { border-left-color: rgba(255, 255, 255, .32); }\n.dsdr-save-split .dsdr-save-btn:first-child { border-radius: 8px 0 0 8px; }\n.dsdr-save-split .dsdr-split-toggle { min-height: 38px; border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); }\n.dsdr-save-split .dsdr-split-toggle:hover { background: var(--dsw-alias-bg-layer-1); }\n\n.dsdr-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 190px; padding: 5px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 10px 28px rgba(0, 0, 0, .2); }\n.dsdr-menu-title { padding: 5px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.dsdr-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; text-align: left; cursor: pointer; }\n.dsdr-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }\n.dsdr-menu-item.is-active { background: var(--dsw-alias-bg-layer-2); font-weight: 600; }\n.dsdr-menu-item-start { justify-content: flex-start; gap: 9px; }\n.dsdr-menu-check { width: 14px; color: #146b5a; text-align: center; }\n.dsdr-save { display: inline-flex; align-items: center; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n/* Saving spins, success turns green: the icon makes a fast save visible. */\n.dsdr-save-saving { color: var(--dsw-alias-label-secondary); }\n.dsdr-save-saving svg { animation: dsdr-spin .8s linear infinite; }\n.dsdr-save-saved { color: var(--dsw-alias-state-success-primary); }\n.dsdr-save-failed { color: var(--dsw-alias-state-error-primary); }\n@keyframes dsdr-spin { to { transform: rotate(360deg); } }\n.dsdr-mark { flex: none; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }\n.dsdr-title { margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; }\n.dsdr-sub { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }\n.dsdr-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); padding: 16px 18px; }\n.dsdr-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }\n.dsdr-card-title { font-size: 14px; line-height: 22px; font-weight: 600; }\n.dsdr-ai-title { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .03em; background: linear-gradient(100deg, #0f766e 0%, #06b6d4 22%, #3b82f6 46%, #8b5cf6 70%, #0f766e 100%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 7px rgba(20, 184, 166, .22)); animation: dsdr-ai-gradient 5s ease-in-out infinite; }\n@keyframes dsdr-ai-gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }\n@media (prefers-reduced-motion: reduce) { .dsdr-ai-title { animation: none; } }\n.dsdr-card-desc { margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-title-with-info { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.dsdr-info { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 50%; color: var(--dsw-alias-label-secondary); font-family: Georgia, serif; font-size: 10px; font-style: italic; font-weight: 700; line-height: 1; cursor: help; }\n.dsdr-info:hover, .dsdr-info:focus-visible { border-color: #146b5a; color: #146b5a; outline: none; }\n.dsdr-info::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; z-index: 80; width: max-content; max-width: 280px; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); box-shadow: 0 7px 20px rgba(0, 0, 0, .2); font-family: inherit; font-size: 11px; font-style: normal; font-weight: 400; line-height: 17px; text-align: left; white-space: normal; opacity: 0; visibility: hidden; transform: translate(-50%, -3px); transition: opacity .15s ease, transform .15s ease, visibility .15s ease; pointer-events: none; }\n.dsdr-info:hover::after, .dsdr-info:focus-visible::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }\n.dsdr-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }\n.dsdr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dsdr-label { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-input { box-sizing: border-box; width: 100%; height: 32px; padding: 4px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }\n.dsdr-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-input::placeholder { color: var(--dsw-alias-label-secondary); opacity: .75; }\n.dsdr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.dsdr-btn { box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; padding: 5px 11px; cursor: pointer; }\n.dsdr-btn:hover { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-brand-primary); }\n.dsdr-btn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-btn:disabled { opacity: .7; cursor: not-allowed; }\n.dsdr-btn-primary { background: #146b5a; border-color: #146b5a; color: #ffffff; font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }\n.dsdr-btn-primary:hover { background: #0f5547; border-color: #0f5547; opacity: 1; }\n.dsdr-btn-primary:disabled { background: #6b8a82; border-color: #6b8a82; color: #ffffff; opacity: .8; }\n.dsdr-btn-danger { border-color: transparent; background: transparent; color: var(--dsw-alias-state-error-primary); font-weight: 600; }\n.dsdr-btn-danger:hover { background: var(--dsw-alias-bg-layer-2); border-color: transparent; }\n.dsdr-check { display: inline-flex; align-items: center; gap: 7px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; cursor: pointer; white-space: nowrap; }\n.dsdr-check input { width: 15px; height: 15px; margin: 0; accent-color: #15557f; cursor: pointer; }\n.dsdr-check.is-disabled { color: var(--dsw-alias-label-secondary); cursor: not-allowed; opacity: .7; }\n.dsdr-check.is-disabled input { cursor: not-allowed; }\n.dsdr-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }\n.dsdr-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }\n.dsdr-switch-track { position: relative; width: 44px; height: 24px; border: 0; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2); transition: background .18s ease, box-shadow .18s ease; }\n.dsdr-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28); transition: transform .18s ease, background .18s ease; }\n.dsdr-switch input:checked + .dsdr-switch-track { background: #146b5a; box-shadow: inset 0 0 0 1px #146b5a; }\n.dsdr-switch input:checked + .dsdr-switch-track .dsdr-switch-thumb { transform: translateX(20px); background: #ffffff; }\n.dsdr-switch input:focus-visible + .dsdr-switch-track { outline: 2px solid #146b5a; outline-offset: 2px; }\n.dsdr-switch.is-disabled { opacity: .55; cursor: not-allowed; }\n.dsdr-switch.is-disabled input { cursor: not-allowed; }\n.dsdr-progress-card { display: flex; flex-direction: column; gap: 7px; }\n.dsdr-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-primary); }\n.dsdr-progress-value { flex: none; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }\n.dsdr-progress-track { height: 6px; overflow: hidden; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-progress-fill { height: 100%; border-radius: 999px; background: #15557f; transition: width .3s ease; }\n.dsdr-progress-track.is-indeterminate .dsdr-progress-fill { width: 35% !important; animation: dsdr-progress 1.2s ease-in-out infinite; }\n@keyframes dsdr-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }\n.dsdr-ai-result { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-preview-overall { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }\n.dsdr-textarea { box-sizing: border-box; width: 100%; min-height: 64px; resize: vertical; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 19px; }\n.dsdr-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsdr-manual-add { display: grid; grid-template-columns: 145px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 10px 0 14px; }\n.dsdr-preview-list { display: flex; flex-direction: column; gap: 10px; }\n.dsdr-preview-day { display: flex; flex-direction: column; gap: 7px; padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-preview-day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n.dsdr-preview-toggle { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }\n.dsdr-preview-toggle:hover .dsdr-preview-date { color: var(--dsw-alias-brand-primary); }\n.dsdr-preview-chevron { flex: none; width: 13px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; }\n.dsdr-preview-badge { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 16px; }\n.dsdr-preview-body { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--dsw-alias-border-l1); }\n.dsdr-preview-date { font-size: 13px; line-height: 20px; font-weight: 600; }\n.dsdr-preview-raw { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 19px; }\n.dsdr-manual-list { display: flex; flex-wrap: wrap; gap: 6px; }\n.dsdr-manual-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 6px 2px 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-size: 11px; line-height: 18px; overflow-wrap: anywhere; }\n.dsdr-manual-remove { border: 0; background: transparent; color: var(--dsw-alias-state-error-primary); font: inherit; font-size: 14px; line-height: 16px; padding: 0 1px; cursor: pointer; }\n.dsdr-ai-text { margin-top: 5px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; white-space: pre-wrap; }\n.dsdr-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 10px; }\n.dsdr-datasource-tabs { margin-bottom: -16px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }\n.dsdr-datasource-panel { border-top-left-radius: 0; border-top-right-radius: 0; }\n.dsdr-tabs { display: flex; align-items: center; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsdr-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }\n.dsdr-tab:hover { color: var(--dsw-alias-label-primary); }\n.dsdr-tab.is-active { color: var(--dsw-alias-label-primary); border-bottom-color: #146b5a; font-weight: 600; }\n.dsdr-tab-count { display: inline-flex; min-width: 17px; height: 17px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 17px; }\n.dsdr-filter-author { flex: 1 1 280px; min-width: 220px; }\n.dsdr-ai-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }\n.dsdr-schedule-status { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--dsw-alias-border-l1); }\n.dsdr-schedule-status-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; }\n.dsdr-history-list { display: flex; flex-wrap: wrap; gap: 4px 12px; }\n.dsdr-history-link { color: #146b5a; font-size: 12px; line-height: 18px; text-decoration: none; }\n.dsdr-history-link:hover { text-decoration: underline; }\n.dsdr-test-results { display: flex; flex-direction: column; gap: 5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-scan { display: flex; flex-direction: column; gap: 7px; margin: 0 0 12px; padding: 12px; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-scan-title { font-size: 13px; line-height: 20px; font-weight: 600; }\n.dsdr-scan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }\n.dsdr-source { display: grid; grid-template-columns: minmax(0, 1.5fr) 150px 34px; gap: 8px; align-items: end; margin-top: 8px; }\n.dsdr-source-docs { grid-template-columns: minmax(0, 1fr) minmax(120px, .35fr) 34px; }\n.dsdr-icon-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; line-height: 1; font-size: 18px; }\n.dsdr-hint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-error { border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 9px; color: var(--dsw-alias-state-error-primary); background: transparent; padding: 9px 12px; font-size: 12px; line-height: 18px; white-space: pre-wrap; }\n.dsdr-error-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.dsdr-notice { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-ok { color: var(--dsw-alias-state-success-primary); }\n.dsdr-warn { color: var(--dsw-alias-state-warn-primary); }\n.dsdr-bad { color: var(--dsw-alias-state-error-primary); }\n.dsdr-empty { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 10px 0 2px; }\n.dsdr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }\n.dsdr-stat { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 10px 12px; background: var(--dsw-alias-bg-layer-2); }\n.dsdr-stat-value { font-size: 20px; line-height: 26px; font-weight: 600; }\n.dsdr-stat-label { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dsdr-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }\n.dsdr-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 18px; }\n.dsdr-dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }\n.dsdr-dot.ok { background: var(--dsw-alias-state-success-primary); }\n.dsdr-dot.warn { background: var(--dsw-alias-state-warn-primary); }\n.dsdr-dot.error { background: var(--dsw-alias-state-error-primary); }\n.dsdr-source-name { font-weight: 500; }\n.dsdr-source-meta { color: var(--dsw-alias-label-secondary); }\n.dsdr-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }\n.dsdr-footer { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 17px; }\n.dsdr-spacer { flex: 1; }\n@media (max-width: 780px) { .dsdr-page { padding: 20px 16px 40px; } .dsdr-hero-action { flex: 1 0 100%; width: 100%; align-items: stretch; margin-left: 0; } .dsdr-hero-buttons { width: 100%; } .dsdr-hero-buttons .dsdr-btn { flex: 1; } .dsdr-split { flex: 1; } .dsdr-split .dsdr-generate { flex: 1; } .dsdr-generate { width: 100%; } .dsdr-ai-options { grid-template-columns: 1fr; } .dsdr-range { grid-template-columns: 1fr 1fr; } .dsdr-range .dsdr-actions { grid-column: 1 / -1; } .dsdr-stats { grid-template-columns: 1fr 1fr; } .dsdr-scan-row { grid-template-columns: 1fr; } .dsdr-manual-add { grid-template-columns: 1fr; } .dsdr-source, .dsdr-source-docs { grid-template-columns: 1fr; } .dsdr-source .dsdr-icon-btn { justify-self: end; } }\n\n.dsdr-confirm-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .38); }\n.dsdr-confirm { width: min(400px, 100%); box-sizing: border-box; padding: 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 18px 48px rgba(0, 0, 0, .28); }\n.dsdr-confirm-title { margin: 0 0 8px; font-size: 15px; line-height: 22px; }\n.dsdr-confirm-message { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 19px; white-space: pre-wrap; }\n.dsdr-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }\n\n\n.dsdr-confirm .dsdr-btn-danger { background: #b42318; border-color: #b42318; color: #ffffff; }\n.dsdr-confirm .dsdr-btn-danger:hover { background: #912018; border-color: #912018; }\n\n\n.dsdr-confirm-backdrop { pointer-events: auto; background: rgba(0, 0, 0, .5); }\n.dsdr-confirm { pointer-events: auto; background: var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-base, #ffffff)); color: var(--dsw-alias-label-primary, #1f2328); }\n.dsdr-confirm .dsdr-btn { pointer-events: auto; }\n\n\n\n.dsdr-confirm { background: #1f2328; color: #f5f7fa; border-color: rgba(255, 255, 255, .16); }\n.dsdr-confirm-title { color: #f5f7fa; }\n.dsdr-confirm-message { color: #c9d1d9; }\n\n\n.dsdr-confirm { background: transparent !important; border: 0 !important; box-shadow: none !important; }\n.dsdr-confirm-panel { width: 100%; background: #1f2328 !important; color: #f5f7fa; }\n\n\n.dsdr-toast-wrap { position: fixed; left: 50%; bottom: 28px; z-index: 1200; transform: translateX(-50%); pointer-events: none; }\n.dsdr-toast { display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 48px)); padding: 9px 12px 9px 10px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: #1f2328; color: #f5f7fa; font-size: 12px; line-height: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, .36); pointer-events: auto; animation: dsdr-toast-in .18s ease-out; }\n.dsdr-toast-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: none; border-radius: 50%; background: #146b5a; color: #ffffff; }\n.dsdr-toast-icon.is-error { background: #b42318; }\n.dsdr-toast-text { min-width: 0; overflow-wrap: anywhere; }\n.dsdr-toast-close { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #9aa4ad; font-size: 14px; line-height: 16px; cursor: pointer; }\n.dsdr-toast-close:hover { background: rgba(255, 255, 255, .1); color: #ffffff; }\n@keyframes dsdr-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }\n\n\n.dsdr-menu-sep { height: 1px; margin: 4px 6px; background: var(--dsw-alias-border-l2); }\n.dsdr-menu-item-danger { color: #e5534b; }\n.dsdr-menu-item-danger:hover { background: rgba(229, 83, 75, .12); }\n\n\n.dsdr-group-select { min-width: 240px; }\n.dsdr-group-name { min-width: 160px; }\n\n.dsdr-group-select { width: auto; min-width: 150px; max-width: 260px; }\n.dsdr-group-edit { display: flex; align-items: center; gap: 8px; }\n.dsdr-group-name { width: 150px; }\n.dsdr-schedule-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dsdr-link-btn { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }\n.dsdr-link-btn:hover { color: var(--dsw-alias-label-primary); }\n\n.dsdr-datasource-actions { flex: none; margin-left: auto; }\n\n/* Manual add sits under the list as a dashed affordance, not a toolbar button. */\n.dsdr-add-row { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 38px; margin-top: 8px; padding: 8px 12px; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }\n.dsdr-add-row:hover { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }\n\n/* Repository list as a table: one header row instead of a label per row. */\n.dsdr-table { display: flex; flex-direction: column; gap: 2px; }\n.dsdr-repo-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px 32px; align-items: center; gap: 8px; padding: 4px 0; }\n.dsdr-repo-head { padding-bottom: 2px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.dsdr-repo-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.dsdr-batch-manual { display: flex; flex-direction: column; gap: 8px; }\n.dsdr-batch-toggle { align-self: flex-start; }\n@media (max-width: 780px) { .dsdr-repo-row { grid-template-columns: minmax(0, 1fr) 96px 32px; } }\n\n/* Buttons that carry an icon keep the glyph and the label on one line. */\n.dsdr-add-row { gap: 6px; }\n.dsdr-link-btn-with-icon { display: inline-flex; align-items: center; gap: 4px; }\n.dsdr-icon-btn { display: inline-flex; align-items: center; justify-content: center; }\n\n/* Tabs and the actions for the visible tab share one row. */\n.dsdr-tabs-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }\n.dsdr-tabs-actions { padding-bottom: 6px; }\n.dsdr-filter-summary { display: flex; align-items: center; gap: 8px; padding: 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n\n/* Bulk-delete mode adds a leading checkbox column to the repository table. */\n.dsdr-table.is-selecting .dsdr-repo-row { grid-template-columns: 18px minmax(0, 1fr) 180px 32px; }\n.dsdr-row-pick { width: 15px; height: 15px; margin: 0; cursor: pointer; }\n/* Narrow screens trim the branch column; keep it last so it wins. */\n@media (max-width: 780px) { .dsdr-table.is-selecting .dsdr-repo-row { grid-template-columns: 18px minmax(0, 1fr) 96px 32px; } }\n.dsdr-batch-split .dsdr-menu { right: 0; }\n.dsdr-select-bar { display: flex; align-items: center; gap: 12px; padding: 8px 0; }\n";
 
   // src/client/styles.js
   function installStyles(ctx) {
@@ -589,6 +625,138 @@ var __DSH_DAILY_REPORT__ = (() => {
       /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4 19v-7h7" })
     );
   }
+  function PlusIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M12 5v14" }),
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M5 12h14" })
+    );
+  }
+  function CheckIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M4.5 12.5l4.5 4.5L19.5 6.5" })
+    );
+  }
+  function CloseIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M6 6l12 12" }),
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M18 6L6 18" })
+    );
+  }
+  function ListIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M8 6h12" }),
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M8 12h12" }),
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M8 18h12" }),
+      /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "4", cy: "6", r: "1" }),
+      /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "4", cy: "12", r: "1" }),
+      /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "4", cy: "18", r: "1" })
+    );
+  }
+  function FolderIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M3.5 6.5h6l2 2h9v10h-17z" })
+    );
+  }
+  function ExpandIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.9,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M6 9l6 6 6-6" })
+    );
+  }
+  function SpinnerIcon(props) {
+    const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round",
+        "aria-hidden": true
+      },
+      /* @__PURE__ */ import_react2.default.createElement("path", { d: "M12 3.5a8.5 8.5 0 1 0 8.5 8.5" })
+    );
+  }
 
   // src/client/context.jsx
   var import_react3 = __toESM(__require("react"), 1);
@@ -673,7 +841,7 @@ var __DSH_DAILY_REPORT__ = (() => {
           setUseAi(nextChecked);
         }
       }
-    )), /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-hint" }, aiInfo.available ? t("ai.model", "\u5F53\u524D\u6A21\u578B\uFF1A") + (settings.aiModel ? (settings.aiProvider ? settings.aiProvider + "/" : "") + settings.aiModel : aiInfo.provider + "/" + aiInfo.model) + " \xB7 " + t("ai.cost", "\u4F1A\u589E\u52A0\u751F\u6210\u65F6\u95F4\u548C\u6A21\u578B token \u6D88\u8017\u3002") : t("ai.unavailable", "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u9ED8\u8BA4\u6A21\u578B\u3002")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-ai-options" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react6.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-ai-template" }, t("ai.template", "\u5206\u6790\u98CE\u683C")), /* @__PURE__ */ import_react6.default.createElement(
+    )), aiInfo.available ? null : /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-hint" }, t("ai.unavailable", "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u9ED8\u8BA4\u6A21\u578B\u3002")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-ai-options" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react6.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-ai-template" }, t("ai.template", "\u5206\u6790\u98CE\u683C")), /* @__PURE__ */ import_react6.default.createElement(
       "select",
       {
         id: "dsdr-ai-template",
@@ -759,7 +927,7 @@ var __DSH_DAILY_REPORT__ = (() => {
           placeholder: t("group.namePlaceholder", "\u5206\u7EC4\u540D\u79F0"),
           "aria-label": editing === "rename" ? t("group.rename", "\u91CD\u547D\u540D\u5206\u7EC4") : t("group.add", "\u65B0\u5EFA\u5206\u7EC4")
         }
-      ), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn dsdr-btn-primary", onClick: onSubmit }, editing === "rename" ? t("group.save", "\u4FDD\u5B58") : t("group.create", "\u521B\u5EFA")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn", onClick: onCancel }, t("confirm.cancel", "\u53D6\u6D88")));
+      ), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn dsdr-btn-primary dsdr-btn-with-icon", onClick: onSubmit }, /* @__PURE__ */ import_react7.default.createElement(CheckIcon, { size: 14 }), /* @__PURE__ */ import_react7.default.createElement("span", null, editing === "rename" ? t("group.save", "\u4FDD\u5B58") : t("group.create", "\u521B\u5EFA"))), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn dsdr-btn-with-icon", onClick: onCancel }, /* @__PURE__ */ import_react7.default.createElement(CloseIcon, { size: 14 }), /* @__PURE__ */ import_react7.default.createElement("span", null, t("confirm.cancel", "\u53D6\u6D88"))));
     }
     return /* @__PURE__ */ import_react7.default.createElement(
       "select",
@@ -782,6 +950,27 @@ var __DSH_DAILY_REPORT__ = (() => {
       updateGit,
       removeGit,
       addGit,
+      gitBatchOpen = false,
+      setGitBatchOpen = () => {
+      },
+      gitBatchText = "",
+      setGitBatchText = () => {
+      },
+      addGitBatch = () => 0,
+      batchMenuOpen = false,
+      setBatchMenuOpen = () => {
+      },
+      gitSelectMode = false,
+      setGitSelectMode = () => {
+      },
+      selectedGitKeys = [],
+      toggleGitSelected = () => {
+      },
+      selectAllGit = () => {
+      },
+      removeSelectedGit = async () => 0,
+      exitGitSelect = () => {
+      },
       updateDoc,
       removeDoc,
       addDoc,
@@ -820,6 +1009,18 @@ var __DSH_DAILY_REPORT__ = (() => {
       confirm = async () => true,
       t
     } = useApp();
+    const [gitManualOpen, setGitManualOpen] = import_react7.default.useState(false);
+    const [filtersOpen, setFiltersOpen] = import_react7.default.useState(false);
+    const filterParts = [
+      settings.mineOnly !== false ? t("git.mine", "\u4EC5\u7EDF\u8BA1\u6211\u7684\u63D0\u4EA4") : t("git.mineOff", "\u5168\u90E8\u4F5C\u8005"),
+      settings.excludeMerges !== false ? t("git.excludeMerges", "\u6392\u9664 merge commit") : t("git.mergesOn", "\u5305\u542B merge commit")
+    ];
+    if (settings.mineOnly !== false && (settings.authorEmails || "").trim().length > 0) {
+      filterParts.push(t("git.authorEmailsSet", "\u5DF2\u6307\u5B9A\u4F5C\u8005\u90AE\u7BB1"));
+    }
+    const gitFilterSummary = t("git.filters", "\u7B5B\u9009\uFF1A") + filterParts.join(" \xB7 ");
+    const scanProblem = scanDirProblem(scanDir);
+    const scanBlocked = scanProblem.length > 0;
     return /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("section", { className: "dsdr-card dsdr-datasource-tabs" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-head" }, /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-title-with-info" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-title" }, t("datasource.title", "\u6570\u636E\u6E90\u914D\u7F6E")), /* @__PURE__ */ import_react7.default.createElement(
       InfoDot,
       {
@@ -851,7 +1052,7 @@ var __DSH_DAILY_REPORT__ = (() => {
       },
       /* @__PURE__ */ import_react7.default.createElement(TestIcon, { size: 14 }),
       /* @__PURE__ */ import_react7.default.createElement("span", null, testingSources ? t("test.testing", "\u6D4B\u8BD5\u4E2D\u2026") : t("test.button", "\u6D4B\u8BD5\u6570\u636E\u6E90"))
-    ))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-tabs", role: "tablist" }, /* @__PURE__ */ import_react7.default.createElement(
+    ))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-tabs-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-tabs", role: "tablist" }, /* @__PURE__ */ import_react7.default.createElement(
       "button",
       {
         type: "button",
@@ -873,7 +1074,70 @@ var __DSH_DAILY_REPORT__ = (() => {
       },
       t("datasource.docs", "\u672C\u5730\u6587\u6863"),
       /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-tab-count" }, String(settings.docs.length))
-    )), testError ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, testError) : null, testResults && testResults.length > 0 ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-test-results" }, testResults.map((source, index) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-row", key: String(index) }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-dot " + (source.status || "ok") }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-source-name" }, source.label || source.location || "\u2014"), /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-source-meta" }, " \xB7 " + (source.status === "error" ? t("status.error", "\u5931\u8D25") : t("test.ok", "\u6B63\u5E38"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-source-meta" }, source.message || ""))))) : null), /* @__PURE__ */ import_react7.default.createElement(
+    )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions dsdr-tabs-actions" }, dataSourceTab === "git" ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-split dsdr-batch-split" }, /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsdr-btn dsdr-btn-with-icon",
+        onClick: () => {
+          const next = !gitBatchOpen;
+          setGitBatchOpen(next);
+          if (next && !showScan) toggleScan();
+        },
+        "aria-expanded": gitBatchOpen
+      },
+      /* @__PURE__ */ import_react7.default.createElement(ListIcon, { size: 14 }),
+      /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.batch", "\u6279\u91CF\u6DFB\u52A0"))
+    ), /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsdr-btn dsdr-split-toggle",
+        onClick: () => setBatchMenuOpen(!batchMenuOpen),
+        "aria-haspopup": "menu",
+        "aria-expanded": batchMenuOpen,
+        "aria-label": t("git.more", "\u66F4\u591A\u6279\u91CF\u64CD\u4F5C")
+      },
+      /* @__PURE__ */ import_react7.default.createElement(ChevronIcon, { size: 12 })
+    ), batchMenuOpen ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-menu", role: "menu" }, /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        role: "menuitem",
+        className: "dsdr-menu-item dsdr-menu-item-start",
+        onClick: () => {
+          setBatchMenuOpen(false);
+          exitGitSelect();
+          setGitBatchOpen(true);
+          if (!showScan) toggleScan();
+        }
+      },
+      /* @__PURE__ */ import_react7.default.createElement(ListIcon, { size: 14 }),
+      /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.batch", "\u6279\u91CF\u6DFB\u52A0"))
+    ), /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        role: "menuitem",
+        className: "dsdr-menu-item dsdr-menu-item-start dsdr-menu-item-danger",
+        onClick: () => {
+          setBatchMenuOpen(false);
+          setGitBatchOpen(false);
+          setGitSelectMode(true);
+        }
+      },
+      /* @__PURE__ */ import_react7.default.createElement(TrashIcon, { size: 14 }),
+      /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.batchDelete", "\u6279\u91CF\u5220\u9664"))
+    )) : null) : /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsdr-btn dsdr-btn-with-icon",
+        onClick: addDoc
+      },
+      /* @__PURE__ */ import_react7.default.createElement(PlusIcon, { size: 14 }),
+      /* @__PURE__ */ import_react7.default.createElement("span", null, t("docs.add", "\u6DFB\u52A0\u6587\u6863/\u76EE\u5F55"))
+    ))), testError ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, testError) : null, testResults && testResults.length > 0 ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-test-results" }, testResults.map((source, index) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-row", key: String(index) }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-dot " + (source.status || "ok") }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-source-name" }, source.label || source.location || "\u2014"), /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-source-meta" }, " \xB7 " + (source.status === "error" ? t("status.error", "\u5931\u8D25") : t("test.ok", "\u6B63\u5E38"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-source-meta" }, source.message || ""))))) : null), /* @__PURE__ */ import_react7.default.createElement(
       "section",
       {
         className: "dsdr-card dsdr-datasource-panel",
@@ -881,17 +1145,126 @@ var __DSH_DAILY_REPORT__ = (() => {
           display: dataSourceTab === "git" ? void 0 : "none"
         }
       },
-      /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-head" }, /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-title" }, t("git.title", "Git \u4ED3\u5E93"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+      gitBatchOpen ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-batch" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan-title" }, t("scan.title", "\u4ECE\u76EE\u5F55\u626B\u63CF")), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-desc" }, t(
+        "scan.desc",
+        "\u626B\u63CF\u76EE\u5F55\u4E0B\u6700\u591A 6 \u5C42\u7684 Git \u4ED3\u5E93\uFF0C\u5DF2\u5B58\u5728\u7684\u4F1A\u81EA\u52A8\u8DF3\u8FC7\u3002"
+      )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-scan-dir" }, t("scan.placeholder", "\u8981\u626B\u63CF\u7684\u76EE\u5F55\uFF0C\u4F8B\u5982 E:\\sunline\\SBG")), /* @__PURE__ */ import_react7.default.createElement(
+        "input",
+        {
+          id: "dsdr-scan-dir",
+          className: "dsdr-input",
+          value: scanDir,
+          placeholder: t(
+            "scan.placeholder",
+            "\u8981\u626B\u63CF\u7684\u76EE\u5F55\uFF0C\u4F8B\u5982 E:\\sunline\\SBG"
+          ),
+          onChange: (event) => setScanDir(event.target.value)
+        }
+      )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement(
         "button",
         {
           type: "button",
           className: "dsdr-btn dsdr-btn-with-icon",
-          onClick: toggleScan
+          onClick: pickScanDirectory,
+          disabled: scanning
+        },
+        /* @__PURE__ */ import_react7.default.createElement(FolderIcon, { size: 14 }),
+        /* @__PURE__ */ import_react7.default.createElement("span", null, t("scan.pick", "\u9009\u62E9\u76EE\u5F55"))
+      ), /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-btn dsdr-btn-primary dsdr-btn-with-icon",
+          onClick: scanAndAdd,
+          disabled: scanning || scanBlocked,
+          title: scanBlocked ? t("scan.invalidPath", "\u8BF7\u586B\u5199\u5B8C\u6574\u8DEF\u5F84\uFF0C\u4F8B\u5982 E:\\sunline\\SBG") : void 0
         },
         /* @__PURE__ */ import_react7.default.createElement(ScanIcon, { size: 14 }),
-        /* @__PURE__ */ import_react7.default.createElement("span", null, t("scan.open", "\u626B\u63CF\u76EE\u5F55"))
-      ), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn", onClick: addGit }, "+ " + t("git.add", "\u6DFB\u52A0\u4ED3\u5E93")))),
-      /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-filter-row" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-check" }, /* @__PURE__ */ import_react7.default.createElement(
+        /* @__PURE__ */ import_react7.default.createElement("span", null, scanning ? t("scan.scanning", "\u6B63\u5728\u626B\u63CF\u2026") : t("scan.scan", "\u626B\u63CF\u5E76\u6DFB\u52A0"))
+      ))), scanError ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, scanError) : null, !scanError && scanProblem === "chars" ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, t(
+        "scan.invalidChars",
+        '\u8DEF\u5F84\u542B\u6709 Windows \u4E0D\u5141\u8BB8\u7684\u5B57\u7B26\uFF1A< > " | ? * \u6216\u591A\u4F59\u7684\u5192\u53F7\u3002'
+      )) : null, !scanError && scanProblem === "relative" ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, t(
+        "scan.invalidPath",
+        "\u8BF7\u586B\u5199\u5B8C\u6574\u8DEF\u5F84\uFF0C\u4F8B\u5982 E:\\sunline\\SBG"
+      )) : null, scanMessage ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-hint dsdr-ok" }, scanMessage) : null), gitManualOpen ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-batch-manual" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-hint" }, t(
+        "git.batchHint",
+        "\u6BCF\u884C\u4E00\u4E2A\u4ED3\u5E93\uFF1A\u5730\u5740 | \u5206\u652F | \u6807\u7B7E\uFF1B\u5206\u652F\u548C\u6807\u7B7E\u53EF\u7701\u7565\uFF0C\u4EE5 # \u5F00\u5934\u7684\u884C\u4F1A\u88AB\u5FFD\u7565\u3002"
+      )), /* @__PURE__ */ import_react7.default.createElement(
+        "textarea",
+        {
+          className: "dsdr-textarea",
+          rows: 5,
+          value: gitBatchText,
+          onChange: (event) => setGitBatchText(event.target.value),
+          placeholder: "E:\\repo | main | \u4E3B\u4ED3\nhttps://github.com/org/repo",
+          "aria-label": t("git.batchInput", "\u6279\u91CF\u8F93\u5165\u4ED3\u5E93")
+        }
+      ), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-btn dsdr-btn-primary dsdr-btn-with-icon",
+          onClick: () => addGitBatch(gitBatchText)
+        },
+        /* @__PURE__ */ import_react7.default.createElement(CheckIcon, { size: 14 }),
+        /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.batchConfirm", "\u786E\u8BA4\u6DFB\u52A0"))
+      ), /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-btn dsdr-btn-with-icon",
+          onClick: () => setGitManualOpen(false)
+        },
+        /* @__PURE__ */ import_react7.default.createElement(CloseIcon, { size: 14 }),
+        /* @__PURE__ */ import_react7.default.createElement("span", null, t("confirm.cancel", "\u53D6\u6D88"))
+      ))) : /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-link-btn dsdr-batch-toggle",
+          onClick: () => setGitManualOpen(true)
+        },
+        t("git.batchLink", "\u6216\u624B\u52A8\u7C98\u8D34\u4ED3\u5E93\u5217\u8868")
+      )) : null,
+      gitSelectMode ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-select-bar" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-check" }, /* @__PURE__ */ import_react7.default.createElement(
+        "input",
+        {
+          type: "checkbox",
+          checked: settings.git.length > 0 && selectedGitKeys.length === settings.git.length,
+          onChange: selectAllGit,
+          "aria-label": t("batch.selectAll", "\u5168\u9009")
+        }
+      ), /* @__PURE__ */ import_react7.default.createElement("span", null, t("batch.selectAll", "\u5168\u9009"))), /* @__PURE__ */ import_react7.default.createElement("span", { className: "dsdr-hint" }, t("batch.selected", "\u5DF2\u9009") + " " + selectedGitKeys.length), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-btn dsdr-btn-danger dsdr-btn-with-icon",
+          onClick: removeSelectedGit,
+          disabled: selectedGitKeys.length === 0
+        },
+        /* @__PURE__ */ import_react7.default.createElement(TrashIcon, { size: 14 }),
+        /* @__PURE__ */ import_react7.default.createElement("span", null, t("batch.remove", "\u5220\u9664\u6240\u9009"))
+      ), /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-btn dsdr-btn-with-icon",
+          onClick: exitGitSelect
+        },
+        /* @__PURE__ */ import_react7.default.createElement(CloseIcon, { size: 14 }),
+        /* @__PURE__ */ import_react7.default.createElement("span", null, t("confirm.cancel", "\u53D6\u6D88"))
+      ))) : /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-filter-summary" }, /* @__PURE__ */ import_react7.default.createElement("span", null, gitFilterSummary), /* @__PURE__ */ import_react7.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsdr-link-btn",
+          onClick: () => setFiltersOpen(!filtersOpen),
+          "aria-expanded": filtersOpen
+        },
+        filtersOpen ? t("filters.collapse", "\u6536\u8D77") : t("filters.expand", "\u8C03\u6574")
+      )),
+      filtersOpen ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-filter-row" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-check" }, /* @__PURE__ */ import_react7.default.createElement(
         "input",
         {
           type: "checkbox",
@@ -941,46 +1314,22 @@ var __DSH_DAILY_REPORT__ = (() => {
             authorEmails: event.target.value
           }))
         }
-      )) : null),
-      showScan ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan-title" }, t("scan.title", "\u4ECE\u76EE\u5F55\u6279\u91CF\u6DFB\u52A0")), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-desc" }, t(
-        "scan.desc",
-        "\u626B\u63CF\u76EE\u5F55\u4E0B\u6700\u591A 6 \u5C42\u7684 Git \u4ED3\u5E93\uFF0C\u5DF2\u5B58\u5728\u7684\u4F1A\u81EA\u52A8\u8DF3\u8FC7\u3002"
-      )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-scan-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-scan-dir" }, t("scan.placeholder", "\u8981\u626B\u63CF\u7684\u76EE\u5F55\uFF0C\u4F8B\u5982 E:\\sunline\\SBG")), /* @__PURE__ */ import_react7.default.createElement(
+      )) : null) : null,
+      /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-table" + (gitSelectMode ? " is-selecting" : "") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-repo-row dsdr-repo-head", "aria-hidden": "true" }, gitSelectMode ? /* @__PURE__ */ import_react7.default.createElement("span", null) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.location", "\u4ED3\u5E93\u5730\u5740\u6216\u672C\u5730\u8DEF\u5F84")), /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.branch", "\u5206\u652F")), /* @__PURE__ */ import_react7.default.createElement("span", null)), settings.git.length === 0 ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-empty" }, t("git.empty", "\u8FD8\u6CA1\u6709 Git \u4ED3\u5E93\u3002")) : settings.git.map((item, index) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-repo-row", key: item._key }, gitSelectMode ? /* @__PURE__ */ import_react7.default.createElement(
         "input",
         {
-          id: "dsdr-scan-dir",
-          className: "dsdr-input",
-          value: scanDir,
-          placeholder: t(
-            "scan.placeholder",
-            "\u8981\u626B\u63CF\u7684\u76EE\u5F55\uFF0C\u4F8B\u5982 E:\\sunline\\SBG"
-          ),
-          onChange: (event) => setScanDir(event.target.value)
+          type: "checkbox",
+          className: "dsdr-row-pick",
+          checked: selectedGitKeys.includes(item._key),
+          onChange: () => toggleGitSelected(item._key),
+          "aria-label": t("batch.pickRow", "\u9009\u62E9\u8FD9\u4E00\u884C")
         }
-      )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsdr-btn dsdr-btn-primary",
-          onClick: scanAndAdd,
-          disabled: scanning
-        },
-        scanning ? t("scan.scanning", "\u6B63\u5728\u626B\u63CF\u2026") : t("scan.scan", "\u626B\u63CF\u5E76\u6DFB\u52A0")
-      ), /* @__PURE__ */ import_react7.default.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsdr-btn",
-          onClick: pickScanDirectory,
-          disabled: scanning
-        },
-        t("scan.pick", "\u9009\u62E9\u76EE\u5F55")
-      ))), scanError ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-error" }, scanError) : null, scanMessage ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-hint dsdr-ok" }, scanMessage) : null) : null,
-      settings.git.length === 0 ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-empty" }, t("git.empty", "\u8FD8\u6CA1\u6709 Git \u4ED3\u5E93\u3002")) : settings.git.map((item, index) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-source", key: item._key }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-label" }, t("git.location", "\u4ED3\u5E93\u5730\u5740\u6216\u672C\u5730\u8DEF\u5F84")), /* @__PURE__ */ import_react7.default.createElement(
+      ) : null, /* @__PURE__ */ import_react7.default.createElement(
         "input",
         {
           className: "dsdr-input",
           value: item.location,
+          "aria-label": t("git.location", "\u4ED3\u5E93\u5730\u5740\u6216\u672C\u5730\u8DEF\u5F84"),
           placeholder: t(
             "git.placeholder",
             "https://\u2026/repo.git \u6216 D:\\code\\repo"
@@ -989,17 +1338,18 @@ var __DSH_DAILY_REPORT__ = (() => {
             location: event.target.value
           })
         }
-      )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-label" }, t("git.branch", "\u5206\u652F")), /* @__PURE__ */ import_react7.default.createElement(
+      ), /* @__PURE__ */ import_react7.default.createElement(
         "input",
         {
           className: "dsdr-input",
           value: item.branch,
+          "aria-label": t("git.branch", "\u5206\u652F"),
           placeholder: "main",
           onChange: (event) => updateGit(index, {
             branch: event.target.value
           })
         }
-      )), /* @__PURE__ */ import_react7.default.createElement(
+      ), /* @__PURE__ */ import_react7.default.createElement(
         "button",
         {
           type: "button",
@@ -1008,8 +1358,9 @@ var __DSH_DAILY_REPORT__ = (() => {
           "aria-label": t("remove", "\u79FB\u9664"),
           onClick: () => removeGit(index)
         },
-        "\xD7"
-      )))
+        /* @__PURE__ */ import_react7.default.createElement(TrashIcon, { size: 13 })
+      )))),
+      /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-add-row", onClick: addGit }, /* @__PURE__ */ import_react7.default.createElement(PlusIcon, { size: 14 }), /* @__PURE__ */ import_react7.default.createElement("span", null, t("git.add", "\u6DFB\u52A0\u4ED3\u5E93")))
     ), /* @__PURE__ */ import_react7.default.createElement(
       "section",
       {
@@ -1018,7 +1369,6 @@ var __DSH_DAILY_REPORT__ = (() => {
           display: dataSourceTab === "docs" ? void 0 : "none"
         }
       },
-      /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-head" }, /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-card-title" }, t("docs.title", "\u672C\u5730\u6587\u6863"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-actions" }, /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "dsdr-btn", onClick: addDoc }, "+ " + t("docs.add", "\u6DFB\u52A0\u6587\u6863/\u76EE\u5F55")))),
       settings.docs.length === 0 ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-empty" }, t("docs.empty", "\u8FD8\u6CA1\u6709\u672C\u5730\u6587\u6863\u3002")) : settings.docs.map((item, index) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-source dsdr-source-docs", key: item._key }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "dsdr-label" }, t("docs.location", "\u6587\u4EF6\u6216\u76EE\u5F55\u8DEF\u5F84")), /* @__PURE__ */ import_react7.default.createElement(
         "input",
         {
@@ -1048,7 +1398,7 @@ var __DSH_DAILY_REPORT__ = (() => {
           "aria-label": t("remove", "\u79FB\u9664"),
           onClick: () => removeDoc(index)
         },
-        "\xD7"
+        /* @__PURE__ */ import_react7.default.createElement(TrashIcon, { size: 13 })
       )))
     ));
   }
@@ -1091,20 +1441,22 @@ var __DSH_DAILY_REPORT__ = (() => {
       "button",
       {
         type: "button",
-        className: "dsdr-btn",
+        className: "dsdr-btn dsdr-btn-with-icon",
         onClick: () => setAllPreviewExpanded(!allPreviewExpanded),
         disabled: previewDays.length === 0 || exporting
       },
-      allPreviewExpanded ? t("preview.collapseAll", "\u5168\u90E8\u6536\u8D77") : t("preview.expandAll", "\u5168\u90E8\u5C55\u5F00")
+      /* @__PURE__ */ import_react8.default.createElement(ExpandIcon, { size: 14 }),
+      /* @__PURE__ */ import_react8.default.createElement("span", null, allPreviewExpanded ? t("preview.collapseAll", "\u5168\u90E8\u6536\u8D77") : t("preview.expandAll", "\u5168\u90E8\u5C55\u5F00"))
     ), /* @__PURE__ */ import_react8.default.createElement(
       "button",
       {
         type: "button",
-        className: "dsdr-btn dsdr-btn-primary",
+        className: "dsdr-btn dsdr-btn-primary dsdr-btn-with-icon",
         onClick: exportPreview,
         disabled: exporting || regenerating.length > 0
       },
-      exporting ? t("preview.exporting", "\u6B63\u5728\u5BFC\u51FA\u2026") : t("preview.export", "\u5BFC\u51FA") + " " + formatShortLabel2(exportFormat)
+      /* @__PURE__ */ import_react8.default.createElement(DownloadIcon, { size: 14 }),
+      /* @__PURE__ */ import_react8.default.createElement("span", null, exporting ? t("preview.exporting", "\u6B63\u5728\u5BFC\u51FA\u2026") : t("preview.export", "\u5BFC\u51FA") + " " + formatShortLabel2(exportFormat))
     ))), preview.ai && preview.ai.ok ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "dsdr-preview-overall" }, /* @__PURE__ */ import_react8.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-preview-overall" }, t("preview.overall", "\u603B\u4F53 AI \u603B\u7ED3")), /* @__PURE__ */ import_react8.default.createElement(
       "textarea",
       {
@@ -1149,11 +1501,12 @@ var __DSH_DAILY_REPORT__ = (() => {
       "button",
       {
         type: "button",
-        className: "dsdr-btn",
+        className: "dsdr-btn dsdr-btn-with-icon",
         onClick: addManualItem,
         disabled: manualText.trim().length === 0
       },
-      t("preview.addManual", "\u6DFB\u52A0\u624B\u52A8\u5DE5\u4F5C\u9879")
+      /* @__PURE__ */ import_react8.default.createElement(PlusIcon, { size: 14 }),
+      /* @__PURE__ */ import_react8.default.createElement("span", null, t("preview.addManual", "\u6DFB\u52A0\u624B\u52A8\u5DE5\u4F5C\u9879"))
     )), previewDays.length === 0 ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "dsdr-empty" }, t("preview.noDays", "\u6CA1\u6709\u53EF\u9884\u89C8\u7684\u65E5\u62A5\u5185\u5BB9\u3002")) : /* @__PURE__ */ import_react8.default.createElement("div", { className: "dsdr-preview-list" }, previewDays.map((day) => {
       const expanded = expandedPreviewDays[day.date] === true;
       return /* @__PURE__ */ import_react8.default.createElement(
@@ -1178,11 +1531,12 @@ var __DSH_DAILY_REPORT__ = (() => {
           "button",
           {
             type: "button",
-            className: "dsdr-btn",
+            className: "dsdr-btn dsdr-btn-with-icon",
             onClick: () => regeneratePreviewDay(day.date),
             disabled: regenerating.length > 0 || exporting
           },
-          regenerating === day.date ? t("preview.regenerating", "\u5206\u6790\u4E2D\u2026") : t("preview.regenerateDay", "\u91CD\u65B0\u5206\u6790\u8FD9\u5929")
+          /* @__PURE__ */ import_react8.default.createElement(RefreshIcon, { size: 14 }),
+          /* @__PURE__ */ import_react8.default.createElement("span", null, regenerating === day.date ? t("preview.regenerating", "\u5206\u6790\u4E2D\u2026") : t("preview.regenerateDay", "\u91CD\u65B0\u5206\u6790\u8FD9\u5929"))
         ) : null),
         expanded ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "dsdr-preview-body" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "dsdr-preview-raw" }, t("preview.raw", "\u539F\u59CB\u6C47\u603B") + "\uFF1A" + day.summary), preview.ai && preview.ai.ok ? /* @__PURE__ */ import_react8.default.createElement(
           "textarea",
@@ -1212,7 +1566,7 @@ var __DSH_DAILY_REPORT__ = (() => {
               "aria-label": t("remove", "\u79FB\u9664"),
               onClick: () => removeManualItem(day.date, index)
             },
-            "\xD7"
+            /* @__PURE__ */ import_react8.default.createElement(TrashIcon, { size: 11 })
           )
         ))) : null) : null
       );
@@ -1357,11 +1711,12 @@ var __DSH_DAILY_REPORT__ = (() => {
       "button",
       {
         type: "button",
-        className: "dsdr-link-btn",
+        className: "dsdr-link-btn dsdr-link-btn-with-icon",
         onClick: () => setExpanded(!expanded),
         "aria-expanded": expanded
       },
-      expanded ? t("schedule.collapse", "\u6536\u8D77\u914D\u7F6E") : t("schedule.expand", "\u5C55\u5F00\u914D\u7F6E")
+      /* @__PURE__ */ import_react11.default.createElement(ChevronIcon, { size: 12 }),
+      /* @__PURE__ */ import_react11.default.createElement("span", null, expanded ? t("schedule.collapse", "\u6536\u8D77\u914D\u7F6E") : t("schedule.expand", "\u5C55\u5F00\u914D\u7F6E"))
     )), showDetails ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "dsdr-ai-options" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "dsdr-field" }, /* @__PURE__ */ import_react11.default.createElement("label", { className: "dsdr-label", htmlFor: "dsdr-schedule-frequency" }, t("schedule.frequency", "\u9891\u7387")), /* @__PURE__ */ import_react11.default.createElement(
       "select",
       {
@@ -1435,6 +1790,7 @@ var __DSH_DAILY_REPORT__ = (() => {
       result,
       showToast,
       saveText,
+      saveSeq,
       saveState,
       saveSettingsNow,
       exportSettings,
@@ -1510,6 +1866,7 @@ var __DSH_DAILY_REPORT__ = (() => {
       cancelGeneration,
       t
     } = useApp();
+    const [savingFile, setSavingFile] = import_react12.default.useState(false);
     if (loading) {
       return /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-root" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-page" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-card dsdr-hint" }, t("loading", "\u6B63\u5728\u8BFB\u53D6\u914D\u7F6E\u2026"))));
     }
@@ -1630,7 +1987,10 @@ var __DSH_DAILY_REPORT__ = (() => {
       },
       /* @__PURE__ */ import_react12.default.createElement("span", null, formatLabel(format, t)),
       /* @__PURE__ */ import_react12.default.createElement("span", { className: "dsdr-menu-check" }, exportFormat === format ? "\u2713" : "")
-    ))) : null)), saveText ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-save" }, saveText) : null)), generating ? /* @__PURE__ */ import_react12.default.createElement(
+    ))) : null)), saveText ? (
+      // Remount on each save so the spinner always starts from zero.
+      /* @__PURE__ */ import_react12.default.createElement("div", { className: `dsdr-save dsdr-save-${saveState}`, key: saveSeq, role: "status", "aria-live": "polite" }, saveState === "saving" ? /* @__PURE__ */ import_react12.default.createElement(SpinnerIcon, { size: 12 }) : null, saveState === "saved" ? /* @__PURE__ */ import_react12.default.createElement(CheckIcon, { size: 12 }) : null, saveState === "failed" ? /* @__PURE__ */ import_react12.default.createElement(CloseIcon, { size: 12 }) : null, /* @__PURE__ */ import_react12.default.createElement("span", null, saveText))
+    ) : null)), generating ? /* @__PURE__ */ import_react12.default.createElement(
       "section",
       {
         className: "dsdr-card dsdr-progress-card",
@@ -1686,17 +2046,40 @@ var __DSH_DAILY_REPORT__ = (() => {
       "button",
       {
         type: "button",
-        className: "dsdr-btn dsdr-btn-primary",
-        onClick: () => {
-          triggerDownload(result.url, result.filename);
-          if (typeof showToast === "function") {
-            showToast(
-              t("toast.exported", "\u5DF2\u5BFC\u51FA\uFF1A") + (result.filename || "")
+        className: "dsdr-btn dsdr-btn-primary dsdr-btn-with-icon",
+        onClick: async () => {
+          if (savingFile) return;
+          setSavingFile(true);
+          try {
+            const outcome = await saveReportFile(
+              result.url,
+              result.filename
             );
+            if (typeof showToast !== "function") return;
+            if (outcome === "saved") {
+              showToast(
+                t("toast.saved", "\u5DF2\u4FDD\u5B58\uFF1A") + (result.filename || "")
+              );
+            } else if (outcome === "started") {
+              showToast(
+                t("toast.downloading", "\u5DF2\u5F00\u59CB\u4E0B\u8F7D\uFF1A") + (result.filename || "")
+              );
+            }
+          } catch {
+            if (typeof showToast === "function") {
+              showToast(
+                t("toast.exportFailed", "\u5BFC\u51FA\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002"),
+                "error"
+              );
+            }
+          } finally {
+            setSavingFile(false);
           }
-        }
+        },
+        disabled: savingFile
       },
-      t("result.download", "\u4E0B\u8F7D XLSX")
+      /* @__PURE__ */ import_react12.default.createElement(DownloadIcon, { size: 14 }),
+      /* @__PURE__ */ import_react12.default.createElement("span", null, savingFile ? t("result.saving", "\u6B63\u5728\u4FDD\u5B58\u2026") : t("result.download", "\u4E0B\u8F7D XLSX"))
     )), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stats" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-value" }, String(result.stats && result.stats.commits || 0)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-label" }, t("result.stats.commits", "Git \u63D0\u4EA4"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-value" }, String(result.stats && result.stats.docs || 0)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-label" }, t("result.stats.docs", "\u6587\u6863"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-value" }, String(result.stats && result.stats.activeDays || 0)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-label" }, t("result.stats.activeDays", "\u6709\u8BB0\u5F55\u5929\u6570"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-value" }, String(result.stats && result.stats.sources || 0)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-stat-label" }, t("result.stats.sources", "\u6570\u636E\u6E90")))), result.ai ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-ai-result" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-hint" }, t("result.ai.title", "AI \u5206\u6790") + (result.ai.provider ? " \xB7 " + result.ai.provider + "/" + result.ai.model : "") + (result.ai.cachedDays > 0 ? " \xB7 " + (localeIsEnglish ? "cache " : "\u7F13\u5B58 ") + result.ai.cachedDays + (localeIsEnglish ? " day(s)" : " \u5929") : "")), result.ai.ok ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "dsdr-ai-text" }, result.ai.overall || t(
       "result.ai.hint",
       "\u9010\u65E5 AI \u6458\u8981\u5DF2\u5199\u5165 XLSX \u7684\u300CAI\u5206\u6790\u300D\u5DE5\u4F5C\u8868\u3002"
@@ -1903,6 +2286,8 @@ var __DSH_DAILY_REPORT__ = (() => {
     t
   }) {
     const [saveState, setSaveState] = import_react16.default.useState("idle");
+    const [saveSeq, setSaveSeq] = import_react16.default.useState(0);
+    const SAVE_MIN_VISIBLE_MS = 450;
     const firstSave = import_react16.default.useRef(true);
     const saveAbortRef = import_react16.default.useRef(null);
     const saveTimerRef = import_react16.default.useRef(null);
@@ -1935,6 +2320,8 @@ var __DSH_DAILY_REPORT__ = (() => {
       const controller = new AbortController();
       saveAbortRef.current = controller;
       setSaveState("saving");
+      setSaveSeq((value) => value + 1);
+      const startedAt = Date.now();
       try {
         const response = await fetch(API + "/state", {
           method: "PUT",
@@ -1943,6 +2330,12 @@ var __DSH_DAILY_REPORT__ = (() => {
           signal: controller.signal
         });
         if (!response.ok) throw new Error("save-failed");
+        const spent = Date.now() - startedAt;
+        if (spent < SAVE_MIN_VISIBLE_MS) {
+          await new Promise(
+            (resolve) => window.setTimeout(resolve, SAVE_MIN_VISIBLE_MS - spent)
+          );
+        }
         setSaveState("saved");
       } catch (err) {
         if (err && err.name === "AbortError") return;
@@ -2092,6 +2485,7 @@ var __DSH_DAILY_REPORT__ = (() => {
     }
     return {
       saveState,
+      saveSeq,
       saveSettingsNow,
       persistSettings,
       exportSettings,
@@ -2125,6 +2519,11 @@ var __DSH_DAILY_REPORT__ = (() => {
     const [testError, setTestError] = import_react17.default.useState("");
     const [dataSourceTab, setDataSourceTab] = import_react17.default.useState("git");
     const [groupEditing, setGroupEditing] = import_react17.default.useState("");
+    const [gitBatchOpen, setGitBatchOpen] = import_react17.default.useState(false);
+    const [batchMenuOpen, setBatchMenuOpen] = import_react17.default.useState(false);
+    const [gitSelectMode, setGitSelectMode] = import_react17.default.useState(false);
+    const [selectedGitKeys, setSelectedGitKeys] = import_react17.default.useState([]);
+    const [gitBatchText, setGitBatchText] = import_react17.default.useState("");
     const [groupDraft, setGroupDraft] = import_react17.default.useState("");
     const groups = groupsOf(settings);
     const activeGroup = activeGroupOf(settings);
@@ -2159,6 +2558,62 @@ var __DSH_DAILY_REPORT__ = (() => {
           docs: [...previous.docs, { _key: uid(), location: "", label: "" }]
         })
       );
+    }
+    function addGitBatch(text) {
+      const lines = String(text || "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0 && !line.startsWith("#"));
+      if (lines.length === 0) return 0;
+      const additions = [];
+      for (const line of lines) {
+        const parts = line.split("|").map((part) => part.trim());
+        if (parts[0].length === 0) continue;
+        additions.push({
+          _key: uid(),
+          location: parts[0],
+          branch: parts[1] || "",
+          label: parts[2] || ""
+        });
+      }
+      if (additions.length === 0) return 0;
+      setSettings(
+        (previous) => withActiveSources(previous, { git: [...previous.git, ...additions] })
+      );
+      setGitBatchText("");
+      setGitBatchOpen(false);
+      return additions.length;
+    }
+    function toggleGitSelected(key) {
+      setSelectedGitKeys(
+        (previous) => previous.includes(key) ? previous.filter((item) => item !== key) : [...previous, key]
+      );
+    }
+    function selectAllGit() {
+      const keys = settings.git.map((item) => item._key);
+      setSelectedGitKeys(
+        (previous) => previous.length === keys.length ? [] : keys
+      );
+    }
+    function exitGitSelect() {
+      setGitSelectMode(false);
+      setSelectedGitKeys([]);
+    }
+    async function removeSelectedGit() {
+      if (selectedGitKeys.length === 0) return 0;
+      const accepted = await confirm({
+        title: t("confirm.batchRemove.title", "\u6279\u91CF\u5220\u9664\u4ED3\u5E93\uFF1F"),
+        message: t("confirm.batchRemove.message", "\u5C06\u4ECE\u5F53\u524D\u5206\u7EC4\u79FB\u9664 ") + selectedGitKeys.length + t("git.unit", " \u4E2A\u4ED3\u5E93"),
+        confirmLabel: t("confirm.remove", "\u5220\u9664"),
+        cancelLabel: t("confirm.cancel", "\u53D6\u6D88"),
+        danger: true
+      });
+      if (!accepted) return 0;
+      const removed = selectedGitKeys.length;
+      setSettings(
+        (previous) => withActiveSources(previous, {
+          git: previous.git.filter((item) => !selectedGitKeys.includes(item._key))
+        })
+      );
+      exitGitSelect();
+      return removed;
     }
     async function removeGit(index) {
       const item = settings.git[index] || {};
@@ -2256,8 +2711,13 @@ var __DSH_DAILY_REPORT__ = (() => {
     }
     async function scanAndAdd() {
       const directory = scanDir.trim();
-      if (directory.length === 0) {
+      const problem = scanDirProblem(directory);
+      if (problem === "empty") {
         setScanError(t("scan.placeholder", "\u8981\u626B\u63CF\u7684\u76EE\u5F55\uFF0C\u4F8B\u5982 E:\\sunline\\SBG"));
+        return;
+      }
+      if (problem.length > 0) {
+        setScanError(t("scan.invalidPath", "\u8BF7\u586B\u5199\u5B8C\u6574\u8DEF\u5F84\uFF0C\u4F8B\u5982 E:\\sunline\\SBG"));
         return;
       }
       if (scanning) return;
@@ -2409,6 +2869,20 @@ var __DSH_DAILY_REPORT__ = (() => {
       updateDoc,
       addGit,
       addDoc,
+      gitBatchOpen,
+      setGitBatchOpen,
+      batchMenuOpen,
+      setBatchMenuOpen,
+      gitSelectMode,
+      setGitSelectMode,
+      selectedGitKeys,
+      toggleGitSelected,
+      selectAllGit,
+      removeSelectedGit,
+      exitGitSelect,
+      gitBatchText,
+      setGitBatchText,
+      addGitBatch,
       removeGit,
       removeDoc,
       testSources,
@@ -2564,9 +3038,13 @@ var __DSH_DAILY_REPORT__ = (() => {
         if (resultRef.current && resultRef.current.url)
           window.URL.revokeObjectURL(resultRef.current.url);
         setResult(next);
-        triggerDownload(url, filename);
+        const outcome = await saveReportFile(url, filename);
         if (typeof showToast === "function") {
-          showToast(t("toast.exported", "\u5DF2\u5BFC\u51FA\uFF1A") + filename);
+          if (outcome === "saved") {
+            showToast(t("toast.saved", "\u5DF2\u4FDD\u5B58\uFF1A") + filename);
+          } else if (outcome === "started") {
+            showToast(t("toast.downloading", "\u5DF2\u5F00\u59CB\u4E0B\u8F7D\uFF1A") + filename);
+          }
         }
       } catch (err) {
         setError(
@@ -3099,6 +3577,7 @@ var __DSH_DAILY_REPORT__ = (() => {
     });
     const {
       saveState,
+      saveSeq,
       saveSettingsNow,
       persistSettings,
       exportSettings,
@@ -3137,6 +3616,20 @@ var __DSH_DAILY_REPORT__ = (() => {
       updateDoc,
       addGit,
       addDoc,
+      gitBatchOpen,
+      setGitBatchOpen,
+      gitBatchText,
+      setGitBatchText,
+      addGitBatch,
+      batchMenuOpen,
+      setBatchMenuOpen,
+      gitSelectMode,
+      setGitSelectMode,
+      selectedGitKeys,
+      toggleGitSelected,
+      selectAllGit,
+      removeSelectedGit,
+      exitGitSelect,
       removeGit,
       removeDoc,
       testSources,
@@ -3306,6 +3799,20 @@ var __DSH_DAILY_REPORT__ = (() => {
       dataSourceTab,
       setDataSourceTab,
       updateGit,
+      gitBatchOpen,
+      setGitBatchOpen,
+      gitBatchText,
+      setGitBatchText,
+      addGitBatch,
+      batchMenuOpen,
+      setBatchMenuOpen,
+      gitSelectMode,
+      setGitSelectMode,
+      selectedGitKeys,
+      toggleGitSelected,
+      selectAllGit,
+      removeSelectedGit,
+      exitGitSelect,
       removeGit,
       addGit,
       updateDoc,
@@ -3328,6 +3835,7 @@ var __DSH_DAILY_REPORT__ = (() => {
       error,
       result,
       saveText,
+      saveSeq,
       saveState,
       saveSettingsNow,
       exportSettings,

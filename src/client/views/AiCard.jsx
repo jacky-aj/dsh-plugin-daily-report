@@ -44,17 +44,11 @@ export function AiCard() {
           }}
         />
       </div>
-      <div className="dsdr-hint">
-        {aiInfo.available
-          ? t("ai.model", "当前模型：") +
-            (settings.aiModel
-              ? (settings.aiProvider ? settings.aiProvider + "/" : "") +
-                settings.aiModel
-              : aiInfo.provider + "/" + aiInfo.model) +
-            " · " +
-            t("ai.cost", "会增加生成时间和模型 token 消耗。")
-          : t("ai.unavailable", "当前没有可用的默认模型。")}
-      </div>
+      {aiInfo.available ? null : (
+        <div className="dsdr-hint">
+          {t("ai.unavailable", "当前没有可用的默认模型。")}
+        </div>
+      )}
       <div className="dsdr-ai-options">
         <div className="dsdr-field">
           <label className="dsdr-label" htmlFor="dsdr-ai-template">

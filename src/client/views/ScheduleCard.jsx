@@ -4,7 +4,7 @@ import { API } from "../helpers.js";
 import { Card } from "../components/Card.jsx";
 import { Button } from "../components/Button.jsx";
 import { Switch } from "../components/Switch.jsx";
-import { PlayIcon, RefreshIcon } from "../icons.jsx";
+import { ChevronIcon, PlayIcon, RefreshIcon } from "../icons.jsx";
 
 export function ScheduleCard() {
   const {
@@ -66,11 +66,12 @@ export function ScheduleCard() {
         {enabled ? null : (
           <button
             type="button"
-            className="dsdr-link-btn"
+            className="dsdr-link-btn dsdr-link-btn-with-icon"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
           >
-            {expanded ? t("schedule.collapse", "收起配置") : t("schedule.expand", "展开配置")}
+            <ChevronIcon size={12} />
+            <span>{expanded ? t("schedule.collapse", "收起配置") : t("schedule.expand", "展开配置")}</span>
           </button>
         )}
       </div>

@@ -10,11 +10,17 @@
 .dsdr-generate { min-height: 38px; padding: 9px 16px; font-size: 13px; white-space: nowrap; }
 .dsdr-btn-with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .dsdr-split { position: relative; display: inline-flex; align-items: stretch; }
-.dsdr-split .dsdr-generate { border-radius: 8px 0 0 8px; }
+/* A split button reads as ONE pill: only the outer corners are rounded and the
+   shared edge is collapsed, so the two halves never show a seam gap. */
+.dsdr-split > .dsdr-btn { border-radius: 0; }
+.dsdr-split > .dsdr-btn:first-child { border-radius: 8px 0 0 8px; }
+.dsdr-split > .dsdr-split-toggle { margin-left: -1px; padding: 0 9px; border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); }
+/* The primary (green) split needs a light seam instead of the neutral one. */
+.dsdr-split > .dsdr-generate + .dsdr-split-toggle { border-left-color: rgba(255, 255, 255, .32); }
 .dsdr-save-split .dsdr-save-btn:first-child { border-radius: 8px 0 0 8px; }
-.dsdr-save-split .dsdr-split-toggle { border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); }
+.dsdr-save-split .dsdr-split-toggle { min-height: 38px; border-radius: 0 8px 8px 0; border-left: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); }
 .dsdr-save-split .dsdr-split-toggle:hover { background: var(--dsw-alias-bg-layer-1); }
-.dsdr-split > .dsdr-split-toggle { min-height: 38px; padding: 0 9px; border-radius: 0 8px 8px 0; border-left: 1px solid rgba(255, 255, 255, .32); }
+
 .dsdr-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 190px; padding: 5px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 10px 28px rgba(0, 0, 0, .2); }
 .dsdr-menu-title { padding: 5px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
 .dsdr-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; text-align: left; cursor: pointer; }
@@ -22,7 +28,13 @@
 .dsdr-menu-item.is-active { background: var(--dsw-alias-bg-layer-2); font-weight: 600; }
 .dsdr-menu-item-start { justify-content: flex-start; gap: 9px; }
 .dsdr-menu-check { width: 14px; color: #146b5a; text-align: center; }
-.dsdr-save { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+.dsdr-save { display: inline-flex; align-items: center; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+/* Saving spins, success turns green: the icon makes a fast save visible. */
+.dsdr-save-saving { color: var(--dsw-alias-label-secondary); }
+.dsdr-save-saving svg { animation: dsdr-spin .8s linear infinite; }
+.dsdr-save-saved { color: var(--dsw-alias-state-success-primary); }
+.dsdr-save-failed { color: var(--dsw-alias-state-error-primary); }
+@keyframes dsdr-spin { to { transform: rotate(360deg); } }
 .dsdr-mark { flex: none; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }
 .dsdr-title { margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; }
 .dsdr-sub { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
@@ -188,7 +200,38 @@
 .dsdr-group-edit { display: flex; align-items: center; gap: 8px; }
 .dsdr-group-name { width: 150px; }
 .dsdr-schedule-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dsdr-link-btn { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; text-decoration: none; }
-.dsdr-link-btn:hover { color: var(--dsw-alias-label-primary); text-decoration: underline; }
+.dsdr-link-btn { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.dsdr-link-btn:hover { color: var(--dsw-alias-label-primary); }
 
 .dsdr-datasource-actions { flex: none; margin-left: auto; }
+
+/* Manual add sits under the list as a dashed affordance, not a toolbar button. */
+.dsdr-add-row { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 38px; margin-top: 8px; padding: 8px 12px; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
+.dsdr-add-row:hover { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+
+/* Repository list as a table: one header row instead of a label per row. */
+.dsdr-table { display: flex; flex-direction: column; gap: 2px; }
+.dsdr-repo-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px 32px; align-items: center; gap: 8px; padding: 4px 0; }
+.dsdr-repo-head { padding-bottom: 2px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+.dsdr-repo-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsdr-batch-manual { display: flex; flex-direction: column; gap: 8px; }
+.dsdr-batch-toggle { align-self: flex-start; }
+@media (max-width: 780px) { .dsdr-repo-row { grid-template-columns: minmax(0, 1fr) 96px 32px; } }
+
+/* Buttons that carry an icon keep the glyph and the label on one line. */
+.dsdr-add-row { gap: 6px; }
+.dsdr-link-btn-with-icon { display: inline-flex; align-items: center; gap: 4px; }
+.dsdr-icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Tabs and the actions for the visible tab share one row. */
+.dsdr-tabs-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dsdr-tabs-actions { padding-bottom: 6px; }
+.dsdr-filter-summary { display: flex; align-items: center; gap: 8px; padding: 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+
+/* Bulk-delete mode adds a leading checkbox column to the repository table. */
+.dsdr-table.is-selecting .dsdr-repo-row { grid-template-columns: 18px minmax(0, 1fr) 180px 32px; }
+.dsdr-row-pick { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+/* Narrow screens trim the branch column; keep it last so it wins. */
+@media (max-width: 780px) { .dsdr-table.is-selecting .dsdr-repo-row { grid-template-columns: 18px minmax(0, 1fr) 96px 32px; } }
+.dsdr-batch-split .dsdr-menu { right: 0; }
+.dsdr-select-bar { display: flex; align-items: center; gap: 12px; padding: 8px 0; }

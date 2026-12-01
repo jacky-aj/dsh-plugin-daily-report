@@ -268,3 +268,178 @@ export function TrashIcon(props) {
   );
 }
 
+export function PlusIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+export function CheckIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M4.5 12.5l4.5 4.5L19.5 6.5" />
+    </svg>
+  );
+}
+
+export function CloseIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M6 6l12 12" />
+      <path d="M18 6L6 18" />
+    </svg>
+  );
+}
+
+export function ListIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M8 6h12" />
+      <path d="M8 12h12" />
+      <path d="M8 18h12" />
+      <circle cx="4" cy="6" r="1" />
+      <circle cx="4" cy="12" r="1" />
+      <circle cx="4" cy="18" r="1" />
+    </svg>
+  );
+}
+
+export function FolderIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M3.5 6.5h6l2 2h9v10h-17z" />
+    </svg>
+  );
+}
+
+export function ExpandIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+export function CollapseIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+      <path d="M6 15l6-6 6 6" />
+    </svg>
+  );
+}
+
+export function DownloadIcon2(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+    >
+    </svg>
+  );
+}
+
+export function SpinnerIcon(props) {
+  const size = Number(props && props.size) > 0 ? Number(props.size) : 14;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      aria-hidden={true}
+    >
+      <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" />
+    </svg>
+  );
+}

@@ -89,6 +89,11 @@ describe("view interactions", () => {
       removeDoc: vi.fn(),
       addDoc: vi.fn(),
       showScan: true,
+      gitBatchOpen: true,
+      setGitBatchOpen: vi.fn(),
+      gitBatchText: "",
+      setGitBatchText: vi.fn(),
+      addGitBatch: vi.fn(),
       scanDir: "D:/repos",
       setScanDir: vi.fn(),
       scanAndAdd: vi.fn(),
@@ -112,6 +117,7 @@ describe("view interactions", () => {
     expect(addGit).toHaveBeenCalled();
     fireEvent.click(screen.getAllByTitle("移除")[0]);
     expect(removeGit).toHaveBeenCalled();
+    // Scanning is the primary bulk path, so the panel renders it directly.
     expect(screen.getByText("scan error")).toBeTruthy();
     expect(screen.getByText("repo", { exact: false })).toBeTruthy();
   });
@@ -147,6 +153,8 @@ describe("view interactions", () => {
       t,
     };
     render(withApp(app, <DataSourceCard />));
+    // Filters are folded by default now; open them first.
+    fireEvent.click(screen.getByRole("button", { name: "调整" }));
     const mine = screen.getByLabelText("仅统计我的提交");
     fireEvent.click(mine);
     await waitFor(() => expect(confirm).toHaveBeenCalled());
@@ -183,6 +191,8 @@ describe("view interactions", () => {
       t,
     };
     render(withApp(app, <DataSourceCard />));
+    // Filters are folded by default now; open them first.
+    fireEvent.click(screen.getByRole("button", { name: "调整" }));
     fireEvent.click(screen.getByLabelText("仅统计我的提交"));
     await waitFor(() => expect(setSettings).toHaveBeenCalled());
     const updater = setSettings.mock.calls[0][0];
@@ -226,7 +236,8 @@ describe("view interactions", () => {
     );
     fireEvent.change(screen.getByDisplayValue("D:/notes"), { target: { value: "D:/notes2" } });
     expect(updateDoc).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /添加文档/ }));
+    // The tab row now owns the docs action, and the list still has its own row.
+    fireEvent.click(screen.getAllByRole("button", { name: /添加文档/ })[0]);
     expect(addDoc).toHaveBeenCalled();
     fireEvent.click(screen.getAllByTitle("移除")[0]);
     expect(removeDoc).toHaveBeenCalled();
@@ -257,6 +268,11 @@ describe("view interactions", () => {
           setSettings: vi.fn(),
           ...calls,
           showScan: true,
+          gitBatchOpen: true,
+          setGitBatchOpen: vi.fn(),
+          gitBatchText: "",
+          setGitBatchText: vi.fn(),
+          addGitBatch: vi.fn(),
           scanDir: "D:/repos",
           setScanDir: vi.fn(),
           scanning: false,
@@ -283,10 +299,10 @@ describe("view interactions", () => {
     fireEvent.change(screen.getByDisplayValue("main"), { target: { value: "dev" } });
     fireEvent.click(screen.getAllByTitle("移除")[0]);
     expect(calls.removeGit).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "+ 添加仓库" }));
+    fireEvent.click(screen.getByRole("button", { name: /添加仓库/ }));
     expect(calls.addGit).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /扫描目录/ }));
-    expect(calls.toggleScan).toHaveBeenCalled();
+    // With the panel open, scanning is the primary path and renders directly.
+    expect(screen.getByRole("button", { name: /扫描并添加/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /扫描并添加/ }));
     expect(calls.scanAndAdd).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /选择目录|要扫描的目录/ }));
@@ -551,6 +567,13 @@ describe("view interactions", () => {
     expect(setRange).toHaveBeenCalledTimes(2);
   });
 });
+
+
+
+
+
+
+
 
 
 

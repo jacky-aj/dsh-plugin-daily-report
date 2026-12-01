@@ -5,6 +5,7 @@ import {
   cleanSettings,
   groupsOf,
   normalizeGroups,
+  scanDirProblem,
   uid,
   withActiveSources,
   withGroups,
@@ -32,6 +33,11 @@ export function useDataSources({
   const [testError, setTestError] = React.useState("");
   const [dataSourceTab, setDataSourceTab] = React.useState("git");
   const [groupEditing, setGroupEditing] = React.useState("");
+  const [gitBatchOpen, setGitBatchOpen] = React.useState(false);
+  const [batchMenuOpen, setBatchMenuOpen] = React.useState(false);
+  const [gitSelectMode, setGitSelectMode] = React.useState(false);
+  const [selectedGitKeys, setSelectedGitKeys] = React.useState([]);
+  const [gitBatchText, setGitBatchText] = React.useState("");
   const [groupDraft, setGroupDraft] = React.useState("");
   const groups = groupsOf(settings);
   const activeGroup = activeGroupOf(settings);
@@ -70,6 +76,76 @@ export function useDataSources({
         docs: [...previous.docs, { _key: uid(), location: "", label: "" }],
       }),
     );
+  }
+
+  /** Add every non-empty line; `|` separates branch and label. */
+  function addGitBatch(text) {
+    const lines = String(text || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("#"));
+    if (lines.length === 0) return 0;
+    const additions = [];
+    for (const line of lines) {
+      const parts = line.split("|").map((part) => part.trim());
+      if (parts[0].length === 0) continue;
+      additions.push({
+        _key: uid(),
+        location: parts[0],
+        branch: parts[1] || "",
+        label: parts[2] || "",
+      });
+    }
+    if (additions.length === 0) return 0;
+    setSettings((previous) =>
+      withActiveSources(previous, { git: [...previous.git, ...additions] }),
+    );
+    setGitBatchText("");
+    setGitBatchOpen(false);
+    return additions.length;
+  }
+
+  function toggleGitSelected(key) {
+    setSelectedGitKeys((previous) =>
+      previous.includes(key)
+        ? previous.filter((item) => item !== key)
+        : [...previous, key],
+    );
+  }
+
+  function selectAllGit() {
+    const keys = settings.git.map((item) => item._key);
+    setSelectedGitKeys((previous) =>
+      previous.length === keys.length ? [] : keys,
+    );
+  }
+
+  function exitGitSelect() {
+    setGitSelectMode(false);
+    setSelectedGitKeys([]);
+  }
+
+  async function removeSelectedGit() {
+    if (selectedGitKeys.length === 0) return 0;
+    const accepted = await confirm({
+      title: t("confirm.batchRemove.title", "批量删除仓库？"),
+      message:
+        t("confirm.batchRemove.message", "将从当前分组移除 ") +
+        selectedGitKeys.length +
+        t("git.unit", " 个仓库"),
+      confirmLabel: t("confirm.remove", "删除"),
+      cancelLabel: t("confirm.cancel", "取消"),
+      danger: true,
+    });
+    if (!accepted) return 0;
+    const removed = selectedGitKeys.length;
+    setSettings((previous) =>
+      withActiveSources(previous, {
+        git: previous.git.filter((item) => !selectedGitKeys.includes(item._key)),
+      }),
+    );
+    exitGitSelect();
+    return removed;
   }
 
   async function removeGit(index) {
@@ -173,8 +249,13 @@ export function useDataSources({
 
   async function scanAndAdd() {
     const directory = scanDir.trim();
-    if (directory.length === 0) {
+    const problem = scanDirProblem(directory);
+    if (problem === "empty") {
       setScanError(t("scan.placeholder", "要扫描的目录，例如 E:\\sunline\\SBG"));
+      return;
+    }
+    if (problem.length > 0) {
+      setScanError(t("scan.invalidPath", "请填写完整路径，例如 E:\\sunline\\SBG"));
       return;
     }
     if (scanning) return;
@@ -358,6 +439,20 @@ export function useDataSources({
     updateDoc,
     addGit,
     addDoc,
+    gitBatchOpen,
+    setGitBatchOpen,
+    batchMenuOpen,
+    setBatchMenuOpen,
+    gitSelectMode,
+    setGitSelectMode,
+    selectedGitKeys,
+    toggleGitSelected,
+    selectAllGit,
+    removeSelectedGit,
+    exitGitSelect,
+    gitBatchText,
+    setGitBatchText,
+    addGitBatch,
     removeGit,
     removeDoc,
     testSources,

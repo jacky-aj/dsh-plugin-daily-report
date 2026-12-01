@@ -1,5 +1,5 @@
 import React from "react";
-import { API, decodeBase64Json, formatExtension, triggerDownload } from "../helpers.js";
+import { API, decodeBase64Json, formatExtension, saveReportFile } from "../helpers.js";
 
 export function usePreview({
   exportFormat,
@@ -156,9 +156,15 @@ export function usePreview({
       if (resultRef.current && resultRef.current.url)
         window.URL.revokeObjectURL(resultRef.current.url);
       setResult(next);
-      triggerDownload(url, filename);
+      // Clicking a download link only opens the browser's save dialog; report
+      // success once the file is really written, or say the download started.
+      const outcome = await saveReportFile(url, filename);
       if (typeof showToast === "function") {
-        showToast(t("toast.exported", "已导出：") + filename);
+        if (outcome === "saved") {
+          showToast(t("toast.saved", "已保存：") + filename);
+        } else if (outcome === "started") {
+          showToast(t("toast.downloading", "已开始下载：") + filename);
+        }
       }
     } catch (err) {
       setError(

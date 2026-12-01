@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 
 import { apply } from "../../index.js";
+import { defaultMonthRange } from "../../lib/collect.js";
 import { test } from "vitest";
 
 test("host integration", async () => {
@@ -110,8 +111,10 @@ function request(url, method, body, remoteAddress) {
 const getState = await request("/daily-report/state?sessionId=", "GET");
 assert.equal(getState.status, 200);
 const state = JSON.parse(getState.body.toString("utf8"));
-assert.equal(state.defaults.start, "2026-11-01");
-assert.equal(state.defaults.end, "2026-11-30");
+// The default range is the CURRENT month, so derive it instead of hardcoding.
+const currentMonth = defaultMonthRange(new Date());
+assert.equal(state.defaults.start, currentMonth.start);
+assert.equal(state.defaults.end, currentMonth.end);
 assert.equal(state.settings.git.length, 0);
 assert.equal(state.settings.aiEnabled, true);
 
@@ -476,4 +479,5 @@ rmSync(root, { recursive: true, force: true });
 
 
 });
+
 

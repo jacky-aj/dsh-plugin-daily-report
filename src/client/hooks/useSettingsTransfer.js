@@ -18,6 +18,9 @@ export function useSettingsTransfer({
   t,
 }) {
   const [saveState, setSaveState] = React.useState("idle");
+  const [saveSeq, setSaveSeq] = React.useState(0);
+  /** How long the spinner stays visible, so a fast save still reads as a save. */
+  const SAVE_MIN_VISIBLE_MS = 450;
   const firstSave = React.useRef(true);
   const saveAbortRef = React.useRef(null);
   const saveTimerRef = React.useRef(null);
@@ -53,6 +56,8 @@ export function useSettingsTransfer({
     const controller = new AbortController();
     saveAbortRef.current = controller;
     setSaveState("saving");
+    setSaveSeq((value) => value + 1);
+    const startedAt = Date.now();
     try {
       const response = await fetch(API + "/state", {
         method: "PUT",
@@ -61,6 +66,12 @@ export function useSettingsTransfer({
         signal: controller.signal,
       });
       if (!response.ok) throw new Error("save-failed");
+      const spent = Date.now() - startedAt;
+      if (spent < SAVE_MIN_VISIBLE_MS) {
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, SAVE_MIN_VISIBLE_MS - spent),
+        );
+      }
       setSaveState("saved");
     } catch (err) {
       if (err && err.name === "AbortError") return;
@@ -236,6 +247,7 @@ export function useSettingsTransfer({
 
   return {
     saveState,
+    saveSeq,
     saveSettingsNow,
     persistSettings,
     exportSettings,

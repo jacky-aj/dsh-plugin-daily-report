@@ -1,7 +1,7 @@
 import React from "react";
 import { useApp } from "../context.jsx";
-import { ChevronIcon, DownloadIcon, GenerateIcon, Icon, ResetIcon, SaveIcon, TrashIcon, UploadIcon } from "../icons.jsx";
-import { API, FORMAT_OPTIONS, formatLabel, formatShortLabel, triggerDownload } from "../helpers.js";
+import { CheckIcon, ChevronIcon, CloseIcon, DownloadIcon, GenerateIcon, Icon, RefreshIcon, ResetIcon, SaveIcon, SpinnerIcon, TrashIcon, UploadIcon } from "../icons.jsx";
+import { API, FORMAT_OPTIONS, formatLabel, formatShortLabel, saveReportFile } from "../helpers.js";
 import { AiCard } from "./AiCard.jsx";
 import { DataSourceCard } from "./DataSourceCard.jsx";
 import { PreviewCard } from "./PreviewCard.jsx";
@@ -16,6 +16,7 @@ export function DailyReportPage() {
     result,
     showToast,
     saveText,
+    saveSeq,
     saveState,
     saveSettingsNow,
     exportSettings,
@@ -91,6 +92,7 @@ export function DailyReportPage() {
     cancelGeneration,
     t,
   } = useApp();
+  const [savingFile, setSavingFile] = React.useState(false);
   if (loading) {
     return (
       <div className="dsdr-root">
@@ -258,7 +260,15 @@ export function DailyReportPage() {
                 ) : null}
               </div>
             </div>
-            {saveText ? <div className="dsdr-save">{saveText}</div> : null}
+            {saveText ? (
+              // Remount on each save so the spinner always starts from zero.
+              <div className={`dsdr-save dsdr-save-${saveState}`} key={saveSeq} role="status" aria-live="polite">
+                {saveState === "saving" ? <SpinnerIcon size={12} /> : null}
+                {saveState === "saved" ? <CheckIcon size={12} /> : null}
+                {saveState === "failed" ? <CloseIcon size={12} /> : null}
+                <span>{saveText}</span>
+              </div>
+            ) : null}
           </div>
         </div>
         {generating ? (
@@ -352,17 +362,45 @@ export function DailyReportPage() {
               </div>
               <button
                 type="button"
-                className="dsdr-btn dsdr-btn-primary"
-                onClick={() => {
-                  triggerDownload(result.url, result.filename);
-                  if (typeof showToast === "function") {
-                    showToast(
-                      t("toast.exported", "已导出：") + (result.filename || ""),
+                className="dsdr-btn dsdr-btn-primary dsdr-btn-with-icon"
+                onClick={async () => {
+                  if (savingFile) return;
+                  setSavingFile(true);
+                  try {
+                    const outcome = await saveReportFile(
+                      result.url,
+                      result.filename,
                     );
+                    if (typeof showToast !== "function") return;
+                    if (outcome === "saved") {
+                      showToast(
+                        t("toast.saved", "已保存：") + (result.filename || ""),
+                      );
+                    } else if (outcome === "started") {
+                      showToast(
+                        t("toast.downloading", "已开始下载：") +
+                          (result.filename || ""),
+                      );
+                    }
+                  } catch {
+                    if (typeof showToast === "function") {
+                      showToast(
+                        t("toast.exportFailed", "导出失败，请重试。"),
+                        "error",
+                      );
+                    }
+                  } finally {
+                    setSavingFile(false);
                   }
                 }}
+                disabled={savingFile}
               >
-                {t("result.download", "下载 XLSX")}
+                <DownloadIcon size={14} />
+                <span>
+                  {savingFile
+                    ? t("result.saving", "正在保存…")
+                    : t("result.download", "下载 XLSX")}
+                </span>
               </button>
             </div>
             <div className="dsdr-stats">

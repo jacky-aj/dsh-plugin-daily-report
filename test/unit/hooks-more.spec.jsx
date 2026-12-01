@@ -65,7 +65,8 @@ describe("remaining ESM hooks", () => {
     expect(result.current.expandedPreviewDays["2026-11-01"]).toBe(true);
     await act(async () => result.current.exportPreview());
     expect(setResult).toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(expect.stringContaining("已导出"));
+    // Without the File System Access API only the download start is knowable.
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining("已开始下载"));
   });
 
   it("saves, exports and imports settings", async () => {
@@ -576,4 +577,5 @@ describe("remaining ESM hooks", () => {
     expect(screen.getByText("false")).toBeTruthy();
   });
 });
+
 

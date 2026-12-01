@@ -117,6 +117,82 @@ describe("ESM hooks", () => {
     expect(setSettings).not.toHaveBeenCalled();
   });
 
+  it("selects rows and deletes the selection in one go", async () => {
+    const setSettings = vi.fn();
+    const base = {
+      git: [
+        { _key: "k1", location: "D:/a", branch: "main", label: "" },
+        { _key: "k2", location: "D:/b", branch: "", label: "" },
+      ],
+      docs: [],
+    };
+    const { result } = renderHook(() =>
+      useDataSources({
+        settings: base,
+        setSettings,
+        useAi: false,
+        range: { start: "2026-11-01", end: "2026-11-30" },
+        exportFormat: "xlsx",
+        sessionId: "",
+        ctx: {},
+        t,
+        errorMessageFromPayload: () => "error",
+        confirm: async () => true,
+      }),
+    );
+
+    act(() => result.current.setGitSelectMode(true));
+    expect(result.current.gitSelectMode).toBe(true);
+
+    act(() => result.current.toggleGitSelected("k1"));
+    expect(result.current.selectedGitKeys).toEqual(["k1"]);
+    act(() => result.current.toggleGitSelected("k1"));
+    expect(result.current.selectedGitKeys).toEqual([]);
+
+    // Select-all toggles between everything and nothing.
+    act(() => result.current.selectAllGit());
+    expect(result.current.selectedGitKeys).toEqual(["k1", "k2"]);
+    act(() => result.current.selectAllGit());
+    expect(result.current.selectedGitKeys).toEqual([]);
+
+    act(() => result.current.selectAllGit());
+    let removed = 0;
+    await act(async () => {
+      removed = await result.current.removeSelectedGit();
+    });
+    expect(removed).toBe(2);
+    const next = setSettings.mock.calls[0][0](base);
+    expect(next.git).toHaveLength(0);
+    // Leaving delete mode clears the selection.
+    expect(result.current.gitSelectMode).toBe(false);
+    expect(result.current.selectedGitKeys).toEqual([]);
+  });
+
+  it("keeps the selection when batch delete is cancelled", async () => {
+    const setSettings = vi.fn();
+    const base = { git: [{ _key: "k1", location: "D:/a", branch: "", label: "" }], docs: [] };
+    const { result } = renderHook(() =>
+      useDataSources({
+        settings: base,
+        setSettings,
+        useAi: false,
+        range: { start: "2026-11-01", end: "2026-11-30" },
+        exportFormat: "xlsx",
+        sessionId: "",
+        ctx: {},
+        t,
+        errorMessageFromPayload: () => "error",
+        confirm: async () => false,
+      }),
+    );
+    act(() => result.current.selectAllGit());
+    await act(async () => {
+      const removed = await result.current.removeSelectedGit();
+      expect(removed).toBe(0);
+    });
+    expect(setSettings).not.toHaveBeenCalled();
+  });
+
   it("updates and removes data sources", async () => {
     const setSettings = vi.fn();
     const { result } = renderHook(() =>

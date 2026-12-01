@@ -86,6 +86,29 @@ export function thisWeekRange() {
     end: formatDate(now),
   };
 }
+/**
+ * Explain why a scan target is unusable, or return "" when it is fine.
+ * The Host resolves relative paths, but a bare word is almost always a typo, so
+ * the UI asks for a full path instead of silently scanning the workspace root.
+ */
+export function scanDirProblem(value) {
+  const raw = String(value || "").trim();
+  if (raw.length === 0) return "empty";
+  // Control characters never appear in a real path.
+  if (/[\u0000-\u001f]/.test(raw)) return "chars";
+  // Characters Windows rejects in a path component.
+  if (/[<>"|?*]/.test(raw)) return "chars";
+  // A colon is only legal as the drive separator, and only right after a letter.
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] !== ":") continue;
+    if (index !== 1 || !/[A-Za-z]/.test(raw[0])) return "chars";
+  }
+  if (/^[A-Za-z]:[\\/]/.test(raw)) return ""; // E:\repo
+  if (/^\\\\[^\\/]+[\\/]/.test(raw)) return ""; // \\server\share
+  if (raw.startsWith("/")) return ""; // POSIX style
+  return "relative";
+}
+
 export function daysBetween(start, end) {
   if (!start || !end) return 0;
   const first = new Date(start + "T00:00:00");
@@ -193,6 +216,47 @@ export function decodeBase64Json(value) {
     bytes[i] = binary.charCodeAt(i);
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+/**
+ * Save a generated report, reporting when the file actually lands on disk.
+ *
+ * A plain <a download> hands the file to the browser and returns immediately, so
+ * the only moment we can observe is "the dialog opened" — not "the user saved".
+ * The File System Access API gives us the real answer, so use it when present
+ * and fall back to the anchor for browsers that do not have it.
+ *
+ * Resolves to "saved" (written to the chosen path), "started" (handed to the
+ * browser download UI) or "cancelled" (the user closed the picker).
+ */
+export async function saveReportFile(url, filename) {
+  const picker =
+    typeof window !== "undefined" && typeof window.showSaveFilePicker === "function"
+      ? window.showSaveFilePicker
+      : null;
+
+  if (picker) {
+    let handle = null;
+    try {
+      handle = await picker.call(window, { suggestedName: filename });
+    } catch (error) {
+      if (error && error.name === "AbortError") return "cancelled";
+      // Any other failure (permissions, unsupported sandbox) falls through to
+      // the anchor download rather than failing the whole export.
+      handle = null;
+    }
+    if (handle) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("download-failed");
+      const writable = await handle.createWritable();
+      await writable.write(await response.blob());
+      await writable.close();
+      return "saved";
+    }
+  }
+
+  triggerDownload(url, filename);
+  return "started";
+}
+
 export function triggerDownload(url, filename) {
   const link = document.createElement("a");
   link.href = url;

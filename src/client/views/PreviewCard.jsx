@@ -1,7 +1,7 @@
 import React from "react";
 import { useApp } from "../context.jsx";
 import { Card } from "../components/Card.jsx";
-import { InfoDot } from "../icons.jsx";
+import { DownloadIcon, ExpandIcon, InfoDot, PlusIcon, RefreshIcon, TrashIcon } from "../icons.jsx";
 
 export function PreviewCard() {
   const {
@@ -46,25 +46,31 @@ export function PreviewCard() {
         <div className="dsdr-actions">
           <button
             type="button"
-            className="dsdr-btn"
+            className="dsdr-btn dsdr-btn-with-icon"
             onClick={() => setAllPreviewExpanded(!allPreviewExpanded)}
             disabled={previewDays.length === 0 || exporting}
           >
-            {allPreviewExpanded
-              ? t("preview.collapseAll", "全部收起")
-              : t("preview.expandAll", "全部展开")}
+            <ExpandIcon size={14} />
+            <span>
+              {allPreviewExpanded
+                ? t("preview.collapseAll", "全部收起")
+                : t("preview.expandAll", "全部展开")}
+            </span>
           </button>
           <button
             type="button"
-            className="dsdr-btn dsdr-btn-primary"
+            className="dsdr-btn dsdr-btn-primary dsdr-btn-with-icon"
             onClick={exportPreview}
             disabled={exporting || regenerating.length > 0}
           >
-            {exporting
-              ? t("preview.exporting", "正在导出…")
-              : t("preview.export", "导出") +
-                " " +
-                formatShortLabel(exportFormat)}
+            <DownloadIcon size={14} />
+            <span>
+              {exporting
+                ? t("preview.exporting", "正在导出…")
+                : t("preview.export", "导出") +
+                  " " +
+                  formatShortLabel(exportFormat)}
+            </span>
           </button>
         </div>
       </div>
@@ -121,11 +127,12 @@ export function PreviewCard() {
         />
         <button
           type="button"
-          className="dsdr-btn"
+          className="dsdr-btn dsdr-btn-with-icon"
           onClick={addManualItem}
           disabled={manualText.trim().length === 0}
         >
-          {t("preview.addManual", "添加手动工作项")}
+          <PlusIcon size={14} />
+          <span>{t("preview.addManual", "添加手动工作项")}</span>
         </button>
       </div>
       {previewDays.length === 0 ? (
@@ -174,13 +181,16 @@ export function PreviewCard() {
                   {preview.ai && preview.ai.ok ? (
                     <button
                       type="button"
-                      className="dsdr-btn"
+                      className="dsdr-btn dsdr-btn-with-icon"
                       onClick={() => regeneratePreviewDay(day.date)}
                       disabled={regenerating.length > 0 || exporting}
                     >
-                      {regenerating === day.date
-                        ? t("preview.regenerating", "分析中…")
-                        : t("preview.regenerateDay", "重新分析这天")}
+                      <RefreshIcon size={14} />
+                      <span>
+                        {regenerating === day.date
+                          ? t("preview.regenerating", "分析中…")
+                          : t("preview.regenerateDay", "重新分析这天")}
+                      </span>
                     </button>
                   ) : null}
                 </div>
@@ -223,7 +233,7 @@ export function PreviewCard() {
                               aria-label={t("remove", "移除")}
                               onClick={() => removeManualItem(day.date, index)}
                             >
-                              ×
+                              <TrashIcon size={11} />
                             </button>
                           </span>
                         ))}

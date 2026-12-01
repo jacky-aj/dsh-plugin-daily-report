@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -49,7 +49,12 @@ commit("其他同事的提交", "other.js", "export const other = true;\n", "202
 
 writeFileSync(join(notes, "2026-11-01-周会.md"), "# 周会记录\n\n确认参数平台本周迭代范围。\n", "utf8");
 writeFileSync(join(notes, "2026-11-02-接口.md"), "# 接口讨论\n\n与柜面确认 DESB 广播字段。\n", "utf8");
-writeFileSync(join(notes, "无日期笔记.txt"), "这是一条没有日期的笔记。\n", "utf8");
+// Undated notes fall back to the file mtime; pin it so the case does not depend
+// on the day the suite happens to run.
+const undated = join(notes, "无日期笔记.txt");
+writeFileSync(undated, "这是一条没有日期的笔记。\n", "utf8");
+const pinned = new Date("2026-11-05T09:00:00+08:00");
+utimesSync(undated, pinned, pinned);
 
 const result = await collectReport({
   settings: {
@@ -143,3 +148,4 @@ rmSync(root, { recursive: true, force: true });
 
 
 });
+
